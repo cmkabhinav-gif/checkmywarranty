@@ -1,0 +1,312 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+} from 'react-native';
+import { router } from 'expo-router';
+import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { ReminderCategories, RemindersService } from '@/src/services/reminders';
+
+const categories = [
+  { id: 'bills', name: 'Bill Payments', icon: FileText, color: '#EBF4FF' },
+  { id: 'insurance', name: 'Insurance Renewals', icon: Shield, color: '#F0FDF4' },
+  { id: 'loans', name: 'Loan & EMI', icon: CreditCard, color: '#FEF3E2' },
+  { id: 'licenses', name: 'License Renewals', icon: Briefcase, color: '#FDF2F8' },
+  { id: 'subscriptions', name: 'Subscriptions', icon: Droplet, color: '#F0F9FF' },
+  { id: 'travel', name: 'Travel Bookings', icon: Plane, color: '#F5F3FF' },
+  { id: 'personal', name: 'Personal Events', icon: Heart, color: '#ECFDF5' },
+  { id: 'appointments', name: 'Appointments', icon: Clock, color: '#FEF2F2' },
+  { id: 'other', name: 'Other Reminders', icon: Gift, color: '#F8FAFC' },
+];
+
+export default function RemindersScreen() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [upcomingReminders, setUpcomingReminders] = useState<any[]>([]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const fetchReminders = async () => {
+        const { data } = await RemindersService.getReminders();
+        const upcoming = (data || [])
+          .filter((item) => item.status === 'upcoming')
+          .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
+          .slice(0, 5)
+          .map((item) => ({
+            id: item.id,
+            title: item.metadata?.title || 'Reminder',
+            time: new Date(item.reminder_date).toLocaleString(),
+            canSnooze: true,
+            type: item.metadata?.category || 'other',
+          }));
+        setUpcomingReminders(upcoming);
+      };
+
+      fetchReminders();
+    }, [])
+  );
+
+  const handleCategoryPress = (categoryId: string) => {
+    router.push(`/add-reminder?category=${categoryId}`);
+  };
+
+  const handleReminderPress = (reminderId: string) => {
+    router.push(`/reminder-details?id=${reminderId}`);
+  };
+
+  const handleSnooze = async (reminderId: string) => {
+    await RemindersService.snoozeReminder(reminderId, 15);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.title}>Reminders</Text>
+          <Text style={styles.subtitle}>Never miss important dates</Text>
+        </View>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.headerButton} onPress={() => router.push('/reminders-list')}>
+            <List size={24} color="#1F2937" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.headerButton} onPress={() => router.push('/reminders-calendar')}>
+            <Calendar size={24} color="#1F2937" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.searchContainer}>
+          <View style={styles.searchInputContainer}>
+            <Search size={20} color="#6B7280" style={styles.searchIcon} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search reminders..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Add New Reminder</Text>
+          <View style={styles.categoriesGrid}>
+            {ReminderCategories.map((category) => {
+              const iconMatch = categories.find((item) => item.id === category.id);
+              const IconComponent = iconMatch?.icon || Gift;
+              return (
+                <TouchableOpacity
+                  key={category.id}
+                  style={styles.categoryCard}
+                  onPress={() => handleCategoryPress(category.id)}
+                >
+                  <View style={[styles.categoryIcon, { backgroundColor: iconMatch?.color || '#F8FAFC' }]}>
+                    <IconComponent size={20} color="#6B7280" />
+                  </View>
+                  <Text style={styles.categoryName}>{category.name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        {upcomingReminders.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Upcoming Reminders</Text>
+            {upcomingReminders.map((reminder) => (
+              <TouchableOpacity
+                key={reminder.id}
+                style={styles.reminderCard}
+                onPress={() => handleReminderPress(reminder.id)}
+              >
+                <View style={styles.reminderContent}>
+                  <Text style={styles.reminderTitle}>{reminder.title}</Text>
+                  <Text style={styles.reminderTime}>{reminder.time}</Text>
+                  <View style={styles.reminderTypeBadge}>
+                    <Text style={styles.reminderTypeBadgeText}>{reminder.type.replace('-', ' ')}</Text>
+                  </View>
+                </View>
+                {reminder.canSnooze && (
+                  <TouchableOpacity
+                    style={styles.snoozeButton}
+                    onPress={() => handleSnooze(reminder.id)}
+                  >
+                    <Text style={styles.snoozeButtonText}>Snooze</Text>
+                  </TouchableOpacity>
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  headerButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+  },
+  searchContainer: {
+    marginBottom: 24,
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    height: 48,
+  },
+  searchIcon: {
+    marginRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#1F2937',
+  },
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 16,
+  },
+  categoriesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  categoryCard: {
+    width: '30%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  categoryIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  categoryName: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#1F2937',
+    textAlign: 'center',
+  },
+  reminderCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  reminderContent: {
+    flex: 1,
+  },
+  reminderTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  reminderTime: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 8,
+  },
+  reminderTypeBadge: {
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+  },
+  reminderTypeBadgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#6B7280',
+    textTransform: 'capitalize',
+  },
+  snoozeButton: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  snoozeButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6B7280',
+  },
+});
