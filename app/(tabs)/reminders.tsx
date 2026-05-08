@@ -9,7 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar } from 'lucide-react-native';
+import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar, MoreHorizontal } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { ReminderCategories, RemindersService } from '@/src/services/reminders';
 import { FilterChips } from '@/src/components/FilterChips';
@@ -140,21 +140,30 @@ export default function RemindersScreen() {
                       <IconComponent size={24} color="#6B7280" />
                     </View>
                     <View style={styles.reminderContent}>
-                      <Text style={styles.reminderTitle}>{reminder.title}</Text>
+                      <View style={styles.reminderHeader}>
+                        <Text style={styles.reminderTitle} numberOfLines={1}>{reminder.title}</Text>
+                        <View style={styles.reminderActions}>
+                          {reminder.canSnooze && reminder.status !== 'completed' && (
+                            <TouchableOpacity
+                              style={styles.snoozeButton}
+                              onPress={() => handleSnooze(reminder.id)}
+                            >
+                              <Clock size={16} color="#6B7280" />
+                            </TouchableOpacity>
+                          )}
+                          <TouchableOpacity style={styles.moreButton} onPress={() => router.push(`/add-reminder?mode=edit&id=${reminder.id}`)}>
+                            <MoreHorizontal size={20} color="#9CA3AF" />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
                       <Text style={styles.reminderBrand}>{iconMatch?.name || 'General'}</Text>
-                      <Text style={styles.reminderTime}>{reminder.time}</Text>
-                      <View style={[styles.statusBadge, reminder.status === 'overdue' && { backgroundColor: '#FEE2E2' }, reminder.status === 'completed' && { backgroundColor: '#F3F4F6' }]}>
-                        <Text style={[styles.statusText, reminder.status === 'overdue' && { color: '#DC2626' }, reminder.status === 'completed' && { color: '#6B7280' }]}>{reminder.status.charAt(0).toUpperCase() + reminder.status.slice(1)}</Text>
+                      <View style={styles.reminderFooter}>
+                        <Text style={styles.reminderTime}>{reminder.time}</Text>
+                        <View style={[styles.statusBadge, reminder.status === 'overdue' && { backgroundColor: '#FEE2E2' }, reminder.status === 'completed' && { backgroundColor: '#F3F4F6' }]}>
+                          <Text style={[styles.statusText, reminder.status === 'overdue' && { color: '#DC2626' }, reminder.status === 'completed' && { color: '#6B7280' }]}>{reminder.status.charAt(0).toUpperCase() + reminder.status.slice(1)}</Text>
+                        </View>
                       </View>
                     </View>
-                    {reminder.canSnooze && reminder.status !== 'completed' && (
-                      <TouchableOpacity
-                        style={styles.snoozeButton}
-                        onPress={() => handleSnooze(reminder.id)}
-                      >
-                        <Clock size={16} color="#6B7280" />
-                      </TouchableOpacity>
-                    )}
                   </TouchableOpacity>
                 );
               })}
@@ -299,65 +308,76 @@ const styles = StyleSheet.create({
   },
   reminderCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  reminderIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reminderContent: {
     flex: 1,
     marginLeft: 16,
+    minHeight: 64,
+    justifyContent: 'space-between',
   },
-  reminderIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+  reminderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   reminderTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
-    marginBottom: 4,
+    fontWeight: '700',
+    color: '#111827',
+    flex: 1,
+  },
+  reminderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  moreButton: {
+    padding: 4,
+    marginLeft: 4,
+  },
+  snoozeButton: {
+    padding: 4,
   },
   reminderBrand: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 4,
+  },
+  reminderFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   reminderTime: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#9CA3AF',
-    marginBottom: 8,
   },
   statusBadge: {
     backgroundColor: '#E0F2FE',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
+    borderRadius: 8,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     color: '#0284C7',
-  },
-  snoozeButton: {
-    backgroundColor: '#F3F4F6',
-    borderRadius: 8,
-    padding: 10,
-  },
-  snoozeButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#6B7280',
   },
 });

@@ -9,7 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Search, Filter, Bell, MoveVertical as MoreVertical, Clock, Calendar } from 'lucide-react-native';
+import { ArrowLeft, Search, Filter, Bell, MoreHorizontal, Clock, Calendar } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { RemindersService, getReminderCategoryName } from '@/src/services/reminders';
 
@@ -132,43 +132,37 @@ export default function RemindersListScreen() {
             </View>
             <View style={styles.reminderInfo}>
               <View style={styles.reminderHeader}>
-                <Text style={styles.reminderTitle}>{reminder.metadata?.title || 'Reminder'}</Text>
-                <TouchableOpacity style={styles.moreButton}>
-                  <MoreVertical size={16} color="#6B7280" />
+                <Text style={styles.reminderTitle} numberOfLines={1}>{reminder.metadata?.title || 'Reminder'}</Text>
+                <TouchableOpacity style={styles.moreButton} onPress={() => router.push(`/add-reminder?mode=edit&id=${reminder.id}`)}>
+                  <MoreHorizontal size={20} color="#9CA3AF" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.reminderCategory}>{getReminderCategoryName(reminder.metadata?.category)}</Text>
               
-              <View style={styles.reminderMeta}>
-                <View style={styles.metaItem}>
-                  <Calendar size={12} color="#6B7280" />
-                  <Text style={styles.metaText}>
-                    {new Date(reminder.reminder_date).toLocaleDateString()}
-                  </Text>
-                </View>
-                {reminder.metadata?.reminderTime && (
-                  <View style={styles.metaItem}>
-                    <Clock size={12} color="#6B7280" />
-                    <Text style={styles.metaText}>{reminder.metadata?.reminderTime}</Text>
-                  </View>
-                )}
-              </View>
-
               <View style={styles.reminderFooter}>
+                <View style={styles.reminderMeta}>
+                  <View style={styles.metaItem}>
+                    <Calendar size={12} color="#9CA3AF" />
+                    <Text style={styles.metaText}>
+                      {new Date(reminder.reminder_date).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  {reminder.metadata?.reminderTime && (
+                    <View style={styles.metaItem}>
+                      <Clock size={12} color="#9CA3AF" />
+                      <Text style={styles.metaText}>{reminder.metadata?.reminderTime}</Text>
+                    </View>
+                  )}
+                </View>
                 <View style={[
                   styles.statusBadge,
-                  { backgroundColor: `${getStatusColor(reminder.status)}20` }
+                  { backgroundColor: `${getStatusColor(reminder.status)}15` }
                 ]}>
                   <Text style={[
                     styles.statusText,
                     { color: getStatusColor(reminder.status) }
                   ]}>
                     {reminder.status.charAt(0).toUpperCase() + reminder.status.slice(1)}
-                  </Text>
-                </View>
-                <View style={styles.priorityBadge}>
-                  <Text style={styles.priorityText}>
-                    {reminder.metadata?.isRecurring ? 'Recurring' : 'One Time'}
                   </Text>
                 </View>
               </View>
@@ -273,57 +267,59 @@ const styles = StyleSheet.create({
   },
   reminderCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   overdueCard: {
     borderLeftWidth: 4,
     borderLeftColor: '#DC2626',
   },
   reminderIcon: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#F3F4F6',
-    borderRadius: 10,
+    width: 48,
+    height: 48,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   reminderInfo: {
     flex: 1,
+    minHeight: 48,
+    justifyContent: 'space-between',
   },
   reminderHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 4,
   },
   reminderTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: '700',
+    color: '#111827',
     flex: 1,
   },
   moreButton: {
     padding: 4,
+    marginLeft: 8,
   },
   reminderCategory: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 8,
   },
   reminderMeta: {
     flexDirection: 'row',
     gap: 16,
-    marginBottom: 12,
   },
   metaItem: {
     flexDirection: 'row',
@@ -331,32 +327,22 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metaText: {
-    fontSize: 12,
-    color: '#6B7280',
+    fontSize: 13,
+    color: '#9CA3AF',
   },
   reminderFooter: {
     flexDirection: 'row',
-    gap: 8,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   statusBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-  },
-  priorityBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: '#EEF2FF',
-  },
-  priorityText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#4338CA',
   },
   emptyState: {
     alignItems: 'center',

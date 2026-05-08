@@ -74,8 +74,10 @@ export default function AccountScreen() {
   const { session } = useAuthStore();
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(session?.user?.user_metadata?.full_name || '');
+  const [password, setPassword] = useState('');
   const [pickedAvatar, setPickedAvatar] = useState<{ uri: string; name: string; type: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [stats, setStats] = useState({ warranties: 0, documents: 0, reminders: 0 });
 
   useEffect(() => {
@@ -152,8 +154,19 @@ export default function AccountScreen() {
       return;
     }
 
+    if (password.trim() !== '') {
+      setIsUpdatingPassword(true);
+      const { error: passError } = await AccountService.updatePassword(password);
+      setIsUpdatingPassword(false);
+      if (passError) {
+        Alert.alert('Error', passError.message || 'Failed to update password');
+        return;
+      }
+    }
+
     setIsEditing(false);
     setPickedAvatar(null);
+    setPassword('');
     Alert.alert('Success', 'Profile updated successfully');
   };
 
@@ -198,8 +211,16 @@ export default function AccountScreen() {
                 onChangeText={setFullName}
                 placeholder="Enter full name"
               />
-              <TouchableOpacity style={styles.saveProfileButton} onPress={handleSaveProfile} disabled={isSaving}>
-                {isSaving ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.saveProfileText}>Save Profile</Text>}
+              <Text style={styles.inputLabel}>New Password (Optional)</Text>
+              <TextInput
+                style={styles.nameInput}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter new password"
+                secureTextEntry
+              />
+              <TouchableOpacity style={styles.saveProfileButton} onPress={handleSaveProfile} disabled={isSaving || isUpdatingPassword}>
+                {(isSaving || isUpdatingPassword) ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.saveProfileText}>Save Profile</Text>}
               </TouchableOpacity>
             </View>
           )}

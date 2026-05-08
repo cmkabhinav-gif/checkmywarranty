@@ -9,9 +9,10 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcase, FileImage, Plus, List } from 'lucide-react-native';
+import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcase, FileImage, Plus, List, MoreHorizontal } from 'lucide-react-native';
 import { VaultService } from '@/src/services/vault';
 import { FilterChips } from '@/src/components/FilterChips';
 
@@ -52,6 +53,18 @@ export default function VaultScreen() {
 
   const handleDocumentPress = (documentId: string) => {
     router.push(`/vault-details?id=${documentId}`);
+  };
+
+  const handleEditVault = (id: string) => {
+    Alert.alert(
+      'Edit Document',
+      'Do you want to update the document image as well?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'No, just details', onPress: () => router.push(`/add-vault-item?mode=edit&id=${id}&updateImage=no`) },
+        { text: 'Yes, update image', onPress: () => router.push(`/add-vault-item?mode=edit&id=${id}&updateImage=yes`) },
+      ]
+    );
   };
 
   const filteredDocuments = useMemo(() => {
@@ -152,16 +165,23 @@ export default function VaultScreen() {
                     </View>
                   )}
                   <View style={styles.documentInfo}>
-                    <Text style={styles.documentName}>{getVaultDisplayName(document)}</Text>
+                    <View style={styles.documentHeader}>
+                      <Text style={styles.documentName} numberOfLines={1}>{getVaultDisplayName(document)}</Text>
+                      <TouchableOpacity style={styles.moreButton} onPress={() => handleEditVault(document.id)}>
+                        <MoreHorizontal size={20} color="#9CA3AF" />
+                      </TouchableOpacity>
+                    </View>
                     <Text style={styles.documentCategory}>Vault Document</Text>
-                    <Text style={styles.documentDate}>
-                      Added: {new Date(document.created_at).toLocaleDateString()}
-                    </Text>
-                  </View>
-                  <View style={styles.documentType}>
-                    <Text style={styles.documentTypeText}>
-                      {(document.document_type || 'FILE').replace('application/', '').toUpperCase()}
-                    </Text>
+                    <View style={styles.documentFooter}>
+                      <Text style={styles.documentDate}>
+                        Added: {new Date(document.created_at).toLocaleDateString()}
+                      </Text>
+                      <View style={[styles.statusBadge, { backgroundColor: '#EBF4FF' }]}>
+                        <Text style={[styles.statusText, { color: '#2563EB' }]}>
+                          {(document.document_type || 'FILE').replace('application/', '').toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -310,59 +330,74 @@ const styles = StyleSheet.create({
   },
   documentCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   documentIcon: {
-    width: 48,
-    height: 48,
-    backgroundColor: '#F3F4F6',
+    width: 64,
+    height: 64,
+    backgroundColor: '#F9FAFB',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   documentThumb: {
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     borderRadius: 12,
     marginRight: 16,
   },
   documentInfo: {
     flex: 1,
+    minHeight: 64,
+    justifyContent: 'space-between',
+  },
+  documentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   documentName: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
-    marginBottom: 4,
+    fontWeight: '700',
+    color: '#111827',
+    flex: 1,
+  },
+  moreButton: {
+    padding: 4,
+    marginLeft: 8,
   },
   documentCategory: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 2,
+  },
+  documentFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   documentDate: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#9CA3AF',
   },
-  documentType: {
-    backgroundColor: '#F3F4F6',
-    paddingHorizontal: 8,
+  statusBadge: {
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
-  documentTypeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#6B7280',
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

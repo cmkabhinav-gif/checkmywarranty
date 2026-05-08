@@ -9,9 +9,11 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Modal,
+  Alert,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Search, Filter, MoveVertical as MoreVertical, Package } from 'lucide-react-native';
+import { ArrowLeft, Search, Filter, MoreHorizontal, Package } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
 
 export default function WarrantyListScreen() {
@@ -46,6 +48,18 @@ export default function WarrantyListScreen() {
 
   const handleWarrantyPress = (warrantyId: string) => {
     router.push(`/warranty-details?id=${warrantyId}`);
+  };
+
+  const handleEditWarranty = (id: string) => {
+    Alert.alert(
+      'Edit Warranty',
+      'Do you want to update the document image as well?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'No, just details', onPress: () => router.push(`/add-warranty?mode=edit&id=${id}&updateImage=no`) },
+        { text: 'Yes, update image', onPress: () => router.push(`/add-warranty?mode=edit&id=${id}&updateImage=yes`) },
+      ]
+    );
   };
 
   const getStatusFromExpiry = (expiryDate: string) => {
@@ -245,21 +259,23 @@ export default function WarrantyListScreen() {
             )}
             <View style={styles.warrantyInfo}>
               <View style={styles.warrantyHeader}>
-                <Text style={styles.warrantyName}>{warranty.title}</Text>
-                <TouchableOpacity style={styles.moreButton}>
-                  <MoreVertical size={16} color="#6B7280" />
+                <Text style={styles.warrantyName} numberOfLines={1}>{warranty.title}</Text>
+                <TouchableOpacity style={styles.moreButton} onPress={() => handleEditWarranty(warranty.id)}>
+                  <MoreHorizontal size={20} color="#9CA3AF" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.warrantyBrand}>{warranty.provider}</Text>
               <Text style={styles.warrantyCategory}>{warranty.category}</Text>
-              <Text style={styles.warrantyExpiry}>
-                Expires: {new Date(warranty.expiry_date).toLocaleDateString()}
-              </Text>
-              <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(getStatusFromExpiry(warranty.expiry_date))}20` }]}>
-                <Text style={[styles.statusText, { color: getStatusColor(getStatusFromExpiry(warranty.expiry_date)) }]}>
-                  {getStatusFromExpiry(warranty.expiry_date).charAt(0).toUpperCase() +
-                    getStatusFromExpiry(warranty.expiry_date).slice(1)}
+              <View style={styles.warrantyFooter}>
+                <Text style={styles.warrantyExpiry}>
+                  Expires: {new Date(warranty.expiry_date).toLocaleDateString()}
                 </Text>
+                <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(getStatusFromExpiry(warranty.expiry_date))}15` }]}>
+                  <Text style={[styles.statusText, { color: getStatusColor(getStatusFromExpiry(warranty.expiry_date)) }]}>
+                    {getStatusFromExpiry(warranty.expiry_date).charAt(0).toUpperCase() +
+                      getStatusFromExpiry(warranty.expiry_date).slice(1)}
+                  </Text>
+                </View>
               </View>
             </View>
           </TouchableOpacity>
@@ -439,72 +455,77 @@ const styles = StyleSheet.create({
   },
   warrantyCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: 'row',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   warrantyImagePlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: '#F9FAFB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   warrantyImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
+    width: 64,
+    height: 64,
+    borderRadius: 12,
     marginRight: 16,
   },
   warrantyInfo: {
     flex: 1,
+    minHeight: 64,
+    justifyContent: 'space-between',
   },
   warrantyHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 4,
   },
   warrantyName: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: '700',
+    color: '#111827',
     flex: 1,
   },
   moreButton: {
     padding: 4,
+    marginLeft: 8,
   },
   warrantyBrand: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 2,
   },
   warrantyCategory: {
     fontSize: 12,
     color: '#9CA3AF',
-    marginBottom: 4,
+  },
+  warrantyFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   warrantyExpiry: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#9CA3AF',
-    marginBottom: 8,
   },
   statusBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
+    borderRadius: 8,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
   },
   emptyState: {

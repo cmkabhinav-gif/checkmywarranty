@@ -74,4 +74,14 @@ export const AccountService = {
       return { data: null, error };
     }
   },
+
+  async updatePassword(password: string) {
+    try {
+      const { data, error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error: any) {
+      return { data: null, error };
+    }
+  },
 };

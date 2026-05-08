@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Image } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Image, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthService } from '@/src/services/auth';
 import { useAuthStore } from '@/src/store/authStore';
@@ -15,6 +15,40 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const { setRequirePasswordSetup } = useAuthStore();
   const router = useRouter();
+
+  const [showSplash, setShowSplash] = useState(true);
+  const splashFadeAnim = useRef(new Animated.Value(0)).current;
+  const splashScaleAnim = useRef(new Animated.Value(0.92)).current;
+  const splashLine1Anim = useRef(new Animated.Value(0)).current;
+  const splashLine2Anim = useRef(new Animated.Value(0)).current;
+  const splashLine3Anim = useRef(new Animated.Value(0)).current;
+
+  const playSplashAnimation = () => {
+    setShowSplash(true);
+    splashFadeAnim.setValue(0);
+    splashScaleAnim.setValue(0.92);
+    splashLine1Anim.setValue(0);
+    splashLine2Anim.setValue(0);
+    splashLine3Anim.setValue(0);
+
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(splashFadeAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+        Animated.timing(splashScaleAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+      ]),
+      Animated.timing(splashLine1Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      Animated.timing(splashLine2Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      Animated.timing(splashLine3Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+    ]).start();
+
+    setTimeout(() => {
+      setShowSplash(false);
+    }, 4000);
+  };
+
+  useEffect(() => {
+    playSplashAnimation();
+  }, []);
 
   const handleSendOtp = async () => {
     if (!email) return;
@@ -81,6 +115,28 @@ export default function LoginScreen() {
     }
   };
 
+  if (showSplash) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' }}>
+        <Animated.Image
+          source={require('../../CMW logos/CMW-Transparent.png')}
+          style={[
+            { width: 360, height: 180 },
+            {
+              opacity: splashFadeAnim,
+              transform: [{ scale: splashScaleAnim }],
+            },
+          ]}
+          resizeMode="contain"
+        />
+        <View style={{ marginTop: 20, alignItems: 'center', gap: 8 }}>
+          <Animated.Text style={{ fontSize: 16, color: '#4B5563', fontWeight: '500', textAlign: 'center', opacity: splashLine1Anim }}>Never lose a bill.</Animated.Text>
+          <Animated.Text style={{ fontSize: 16, color: '#4B5563', fontWeight: '500', textAlign: 'center', opacity: splashLine2Anim }}>Smart reminders, zero stress.</Animated.Text>
+          <Animated.Text style={{ fontSize: 16, color: '#4B5563', fontWeight: '500', textAlign: 'center', opacity: splashLine3Anim }}>Store every document in your pocket.</Animated.Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -89,11 +145,13 @@ export default function LoginScreen() {
         style={styles.background}
       >
         <View style={styles.header}>
-          <Image 
-            source={require('../../CMW logos/CMW-Transparent.png')}
-            style={{ width: 360, height: 180, marginBottom: 24 }}
-            resizeMode="contain"
-          />
+          <TouchableOpacity onPress={playSplashAnimation} activeOpacity={0.8}>
+            <Image 
+              source={require('../../CMW logos/CMW-Transparent.png')}
+              style={{ width: 360, height: 180, marginBottom: 24 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.content}>

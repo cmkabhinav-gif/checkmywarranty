@@ -9,9 +9,10 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ArrowLeft, Search, Filter, FileText, MoveVertical as MoreVertical, Folder } from 'lucide-react-native';
+import { ArrowLeft, Search, Filter, FileText, MoreHorizontal, Folder } from 'lucide-react-native';
 import { VaultService } from '@/src/services/vault';
 
 export default function VaultListScreen() {
@@ -39,6 +40,18 @@ export default function VaultListScreen() {
 
   const handleDocumentPress = (documentId: string) => {
     router.push(`/vault-details?id=${documentId}`);
+  };
+
+  const handleEditVault = (id: string) => {
+    Alert.alert(
+      'Edit Document',
+      'Do you want to update the document image as well?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'No, just details', onPress: () => router.push(`/add-vault-item?mode=edit&id=${id}&updateImage=no`) },
+        { text: 'Yes, update image', onPress: () => router.push(`/add-vault-item?mode=edit&id=${id}&updateImage=yes`) },
+      ]
+    );
   };
 
   const getDocumentCategory = (document: any) => {
@@ -163,29 +176,28 @@ export default function VaultListScreen() {
             )}
             <View style={styles.documentInfo}>
               <View style={styles.documentHeader}>
-                  <Text style={styles.documentName}>{getVaultDisplayName(document)}</Text>
-                <TouchableOpacity style={styles.moreButton}>
-                  <MoreVertical size={16} color="#6B7280" />
+                  <Text style={styles.documentName} numberOfLines={1}>{getVaultDisplayName(document)}</Text>
+                <TouchableOpacity style={styles.moreButton} onPress={() => handleEditVault(document.id)}>
+                  <MoreHorizontal size={20} color="#9CA3AF" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.documentCategory}>
                 {getDocumentCategory(document).charAt(0).toUpperCase() + getDocumentCategory(document).slice(1)}
               </Text>
-              <View style={styles.documentMeta}>
-                <Folder size={12} color="#9CA3AF" />
-                <Text style={styles.documentFolder}>Vault</Text>
-                <Text style={styles.documentSeparator}>•</Text>
-                <Text style={styles.documentDate}>
-                  {new Date(document.created_at).toLocaleDateString()}
-                </Text>
-              </View>
               <View style={styles.documentFooter}>
-                <View style={styles.documentType}>
-                  <Text style={styles.documentTypeText}>
+                <View style={styles.documentMeta}>
+                  <Folder size={12} color="#9CA3AF" />
+                  <Text style={styles.documentFolder}>Vault</Text>
+                  <Text style={styles.documentSeparator}>•</Text>
+                  <Text style={styles.documentDate}>
+                    {new Date(document.created_at).toLocaleDateString()}
+                  </Text>
+                </View>
+                <View style={[styles.statusBadge, { backgroundColor: '#EBF4FF' }]}>
+                  <Text style={[styles.statusText, { color: '#2563EB' }]}>
                     {(document.document_type || 'file').replace('application/', '').toUpperCase()}
                   </Text>
                 </View>
-                <Text style={styles.documentSize}>Stored</Text>
               </View>
             </View>
           </TouchableOpacity>
@@ -288,59 +300,66 @@ const styles = StyleSheet.create({
   },
   documentCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   documentIcon: {
-    width: 48,
-    height: 48,
-    backgroundColor: '#F3F4F6',
+    width: 64,
+    height: 64,
+    backgroundColor: '#F9FAFB',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   documentThumb: {
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     borderRadius: 12,
     marginRight: 16,
   },
   documentInfo: {
     flex: 1,
+    minHeight: 64,
+    justifyContent: 'space-between',
   },
   documentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 4,
   },
   documentName: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: '700',
+    color: '#111827',
     flex: 1,
   },
   moreButton: {
     padding: 4,
+    marginLeft: 8,
   },
   documentCategory: {
     fontSize: 14,
     color: '#6B7280',
-    marginBottom: 6,
+  },
+  documentFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   documentMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
     gap: 4,
   },
   documentFolder: {
@@ -352,28 +371,23 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
   },
   documentDate: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#9CA3AF',
   },
   documentFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 4,
   },
-  documentType: {
-    backgroundColor: '#F3F4F6',
-    paddingHorizontal: 8,
+  statusBadge: {
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
-  documentTypeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#6B7280',
-  },
-  documentSize: {
-    fontSize: 12,
-    color: '#9CA3AF',
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   emptyState: {
     alignItems: 'center',
