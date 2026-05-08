@@ -21,6 +21,7 @@ export default function WarrantyCalendarScreen() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [warranties, setWarranties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -129,6 +130,17 @@ export default function WarrantyCalendarScreen() {
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 8);
 
+  const selectedEvents = useMemo(() => {
+    if (!selectedDateStr) return [];
+    return warrantyEvents.filter(event => event.date === selectedDateStr);
+  }, [warrantyEvents, selectedDateStr]);
+
+  const handleDayPress = (day: number) => {
+    if (!day) return;
+    const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    setSelectedDateStr(prev => prev === dateStr ? null : dateStr);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -194,8 +206,10 @@ export default function WarrantyCalendarScreen() {
                     hasEvent(day) && styles.dayWithEvent,
                     hasEvent(day) && { backgroundColor: `${getEventColor(eventType)}20` },
                     isToday(day) && styles.todayCell,
+                    day && selectedDateStr === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` && styles.daySelected,
                   ]}
                   disabled={!day}
+                  onPress={() => handleDayPress(day as number)}
                 >
                   {day && (
                     <>
@@ -239,39 +253,78 @@ export default function WarrantyCalendarScreen() {
           </View>
         </View>
 
+        {/* Selected Events */}
+        {selectedDateStr && (
+          <View style={styles.upcomingSection}>
+            <Text style={styles.upcomingTitle}>Warranties for {new Date(selectedDateStr).toLocaleDateString()}</Text>
+            {selectedEvents.length === 0 ? (
+              <Text style={styles.noEventsText}>No events for this date</Text>
+            ) : (
+              selectedEvents.map((event) => (
+                <TouchableOpacity
+                  key={event.id}
+                  style={styles.eventItem}
+                  onPress={() => router.push(`/warranty-details?id=${event.id}`)}
+                >
+                  <View style={styles.eventDate}>
+                    <Calendar size={16} color="#6B7280" />
+                    <Text style={styles.eventDateText}>
+                      {new Date(event.date).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  <Text style={styles.eventTitle}>{event.title}</Text>
+                  <View style={[
+                    styles.eventTypeBadge,
+                    { backgroundColor: `${getEventColor(event.type)}20` }
+                  ]}>
+                    <Text style={[
+                      styles.eventTypeText,
+                      { color: getEventColor(event.type) }
+                    ]}>
+                      {event.type}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        )}
+
         {/* Upcoming Events */}
-        <View style={styles.upcomingSection}>
-          <Text style={styles.upcomingTitle}>Upcoming Warranties</Text>
-          {upcomingEvents.map((event) => (
-            <TouchableOpacity
-              key={event.id}
-              style={styles.eventItem}
-              onPress={() => router.push(`/warranty-details?id=${event.id}`)}
-            >
-              <View style={styles.eventDate}>
-                <Calendar size={16} color="#6B7280" />
-                <Text style={styles.eventDateText}>
-                  {new Date(event.date).toLocaleDateString()}
-                </Text>
-              </View>
-              <Text style={styles.eventTitle}>{event.title}</Text>
-              <View style={[
-                styles.eventTypeBadge,
-                { backgroundColor: `${getEventColor(event.type)}20` }
-              ]}>
-                <Text style={[
-                  styles.eventTypeText,
-                  { color: getEventColor(event.type) }
+        {!selectedDateStr && (
+          <View style={styles.upcomingSection}>
+            <Text style={styles.upcomingTitle}>Upcoming Warranties</Text>
+            {upcomingEvents.map((event) => (
+              <TouchableOpacity
+                key={event.id}
+                style={styles.eventItem}
+                onPress={() => router.push(`/warranty-details?id=${event.id}`)}
+              >
+                <View style={styles.eventDate}>
+                  <Calendar size={16} color="#6B7280" />
+                  <Text style={styles.eventDateText}>
+                    {new Date(event.date).toLocaleDateString()}
+                  </Text>
+                </View>
+                <Text style={styles.eventTitle}>{event.title}</Text>
+                <View style={[
+                  styles.eventTypeBadge,
+                  { backgroundColor: `${getEventColor(event.type)}20` }
                 ]}>
-                  {event.type}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-          {upcomingEvents.length === 0 && (
-            <Text style={styles.legendText}>No upcoming warranties found.</Text>
-          )}
-        </View>
+                  <Text style={[
+                    styles.eventTypeText,
+                    { color: getEventColor(event.type) }
+                  ]}>
+                    {event.type}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+            {upcomingEvents.length === 0 && (
+              <Text style={styles.legendText}>No upcoming warranties found.</Text>
+            )}
+          </View>
+        )}
           </>
         )}
       </ScrollView>
@@ -330,12 +383,10 @@ const styles = StyleSheet.create({
     color: '#1D4ED8',
   },
   calendar: {
-    backgroundColor: '#FAF5FF',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -377,6 +428,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#3B82F6',
     backgroundColor: '#DBEAFE',
+  },
+  daySelected: {
+    borderWidth: 2,
+    borderColor: '#2563EB',
   },
   dayText: {
     fontSize: 14,
@@ -443,6 +498,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 16,
+  },
+  noEventsText: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    paddingVertical: 12,
   },
   eventItem: {
     paddingVertical: 12,

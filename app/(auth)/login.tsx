@@ -2,19 +2,19 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthService } from '@/src/services/auth';
+import { useAuthStore } from '@/src/store/authStore';
 import { Mail, KeyRound, Lock } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useAuthStore } from '@/src/store/authStore';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [password, setPassword] = useState('');
-  const [step, setStep] = useState<'EMAIL' | 'OTP' | 'PASSWORD'>('EMAIL');
+  const [step, setStep] = useState<'EMAIL' | 'OTP' | 'PASSWORD' | 'SET_PASSWORD'>('EMAIL');
   const [loading, setLoading] = useState(false);
+  const { setRequirePasswordSetup } = useAuthStore();
   const router = useRouter();
-  const setSession = useAuthStore(state => state.setSession);
 
   const handleSendOtp = async () => {
     if (!email) return;
@@ -32,46 +32,46 @@ export default function LoginScreen() {
   const handleVerifyOtp = async () => {
     if (!otp) return;
     setLoading(true);
+    setRequirePasswordSetup(true);
     const { error, data } = await AuthService.verifyOtp(email, otp);
+    setLoading(false);
+    
+    if (error) {
+      setRequirePasswordSetup(false);
+      Alert.alert('Error', error.message);
+    } else {
+      setPassword('');
+      setStep('SET_PASSWORD');
+    }
+  };
+
+  const handleSetPassword = async () => {
+    if (!password) {
+      setRequirePasswordSetup(false);
+      router.replace('/(tabs)');
+      return;
+    }
+    setLoading(true);
+    const { error } = await AuthService.updatePassword(password);
     setLoading(false);
     
     if (error) {
       Alert.alert('Error', error.message);
     } else {
+      Alert.alert('Success', 'Password has been set successfully!');
+      setRequirePasswordSetup(false);
       router.replace('/(tabs)');
     }
   };
 
   const handlePasswordLogin = async () => {
     if (!email || !password) return;
-
-    // Admin quick login: username=admin, password=admin
-    if ((email.toLowerCase() === 'admin' || email.toLowerCase() === 'admin@admin.com') && password === 'admin') {
-      setSession({
-        access_token: 'mock-admin-token',
-        refresh_token: 'mock-admin-refresh',
-        expires_in: 3600,
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        token_type: 'bearer',
-        user: {
-          id: '8bfad1fb-ba2b-4e98-a76d-3de424cb8485', // Valid Supabase Auth ID
-          aud: 'authenticated',
-          role: 'authenticated',
-          email: 'admin@admin.com',
-          phone: '',
-          app_metadata: {},
-          user_metadata: { full_name: 'Admin' },
-          identities: [],
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-      });
-      router.replace('/(tabs)');
-      return;
-    }
+    const normalized = email.toLowerCase().trim();
 
     setLoading(true);
-    const { error } = await AuthService.signInWithPassword(email, password);
+    const loginEmail = normalized;
+    await AuthService.signOut();
+    const { error } = await AuthService.signInWithPassword(loginEmail, password);
     setLoading(false);
     
     if (error) {
@@ -81,28 +81,6 @@ export default function LoginScreen() {
     }
   };
 
-  const handleAdminQuickLogin = () => {
-    setSession({
-      access_token: 'mock-admin-token',
-      refresh_token: 'mock-admin-refresh',
-      expires_in: 3600,
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      token_type: 'bearer',
-      user: {
-        id: '8bfad1fb-ba2b-4e98-a76d-3de424cb8485',
-        aud: 'authenticated',
-        role: 'authenticated',
-        email: 'admin@admin.com',
-        phone: '',
-        app_metadata: {},
-        user_metadata: { full_name: 'Admin' },
-        identities: [],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-    } as any);
-    router.replace('/(tabs)');
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -112,8 +90,8 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Image 
-            source={require('../../assets/images/icon.png')}
-            style={styles.logo}
+            source={require('../../CMW logos/CMW-Transparent.png')}
+            style={{ width: 360, height: 180, marginBottom: 24 }}
             resizeMode="contain"
           />
         </View>
@@ -121,7 +99,10 @@ export default function LoginScreen() {
         <View style={styles.content}>
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.subtitle}>
-            {step === 'EMAIL' ? 'Sign in to access your warranty vault' : step === 'OTP' ? `Enter the code sent to ${email}` : 'Enter your password'}
+            {step === 'EMAIL' ? 'Sign in to access your warranty vault' : 
+             step === 'OTP' ? `Enter the code sent to ${email}` : 
+             step === 'SET_PASSWORD' ? 'Set a password for next time (optional)' : 
+             'Enter your password'}
           </Text>
 
           <View style={styles.form}>
@@ -130,7 +111,7 @@ export default function LoginScreen() {
                 <Mail color="#6B7280" size={20} style={styles.icon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Email or Username (admin)"
+                  placeholder="Email"
                   placeholderTextColor="#9CA3AF"
                   value={email}
                   onChangeText={setEmail}
@@ -149,6 +130,18 @@ export default function LoginScreen() {
                   keyboardType="number-pad"
                 />
               </View>
+            ) : step === 'SET_PASSWORD' ? (
+              <View style={styles.inputContainer}>
+                <Lock color="#6B7280" size={20} style={styles.icon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="New Password (optional)"
+                  placeholderTextColor="#9CA3AF"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                />
+              </View>
             ) : (
               <View style={styles.inputContainer}>
                 <Lock color="#6B7280" size={20} style={styles.icon} />
@@ -165,7 +158,7 @@ export default function LoginScreen() {
 
             <TouchableOpacity 
               style={styles.buttonContainer} 
-              onPress={step === 'EMAIL' ? handleSendOtp : step === 'OTP' ? handleVerifyOtp : handlePasswordLogin}
+              onPress={step === 'EMAIL' ? handleSendOtp : step === 'OTP' ? handleVerifyOtp : step === 'SET_PASSWORD' ? handleSetPassword : handlePasswordLogin}
               disabled={loading}
             >
               <LinearGradient
@@ -176,26 +169,31 @@ export default function LoginScreen() {
                   <ActivityIndicator color="#fff" />
                 ) : (
                   <Text style={styles.buttonText}>
-                    {step === 'EMAIL' ? 'Send OTP' : step === 'OTP' ? 'Verify OTP & Sign In' : 'Sign In'}
+                    {step === 'EMAIL' ? 'Send OTP' : 
+                     step === 'OTP' ? 'Verify OTP & Sign In' : 
+                     step === 'SET_PASSWORD' ? (password ? 'Save Password & Continue' : 'Skip & Continue') : 
+                     'Sign In'}
                   </Text>
                 )}
               </LinearGradient>
             </TouchableOpacity>
 
             {step === 'EMAIL' && (
-              <>
-                <TouchableOpacity style={styles.backButton} onPress={() => setStep('PASSWORD')}>
-                  <Text style={styles.backButtonText}>Sign in with Password</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.adminButton} onPress={handleAdminQuickLogin}>
-                  <Text style={styles.adminButtonText}>Admin Quick Login (admin / admin)</Text>
-                </TouchableOpacity>
-              </>
+              <TouchableOpacity style={styles.backButton} onPress={() => setStep('PASSWORD')}>
+                <Text style={styles.backButtonText}>Sign in with Password</Text>
+              </TouchableOpacity>
             )}
             
-            {(step === 'OTP' || step === 'PASSWORD') && (
-               <TouchableOpacity style={styles.backButton} onPress={() => setStep('EMAIL')}>
-                 <Text style={styles.backButtonText}>Back to Email</Text>
+            {(step === 'OTP' || step === 'PASSWORD' || step === 'SET_PASSWORD') && (
+               <TouchableOpacity style={styles.backButton} onPress={() => {
+                 if (step === 'SET_PASSWORD') {
+                   setRequirePasswordSetup(false);
+                   router.replace('/(tabs)');
+                 } else {
+                   setStep('EMAIL');
+                 }
+               }}>
+                 <Text style={styles.backButtonText}>{step === 'SET_PASSWORD' ? 'Skip' : 'Back to Email'}</Text>
                </TouchableOpacity>
             )}
           </View>
@@ -218,8 +216,35 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   logo: {
-    width: 160,
-    height: 50,
+    width: 120,
+    height: 120,
+    marginBottom: 20,
+  },
+  cmwLogoBox: {
+    width: 100,
+    height: 100,
+    backgroundColor: '#1E3A8A',
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#1E3A8A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  cmwLogoText: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    letterSpacing: 2,
+  },
+  cmwLogoSubText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2937',
+    letterSpacing: 0.5,
   },
   content: {
     flex: 1,
@@ -289,13 +314,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-  adminButton: {
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  adminButtonText: {
-    color: '#DC2626',
-    fontSize: 14,
-    fontWeight: '600',
-  },
+
 });

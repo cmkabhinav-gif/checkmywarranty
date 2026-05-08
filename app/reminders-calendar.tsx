@@ -19,6 +19,7 @@ const months = [
 export default function RemindersCalendarScreen() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [reminders, setReminders] = useState<any[]>([]);
+  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -106,6 +107,17 @@ export default function RemindersCalendarScreen() {
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 5);
 
+  const selectedEvents = useMemo(() => {
+    if (!selectedDateStr) return [];
+    return reminderEvents.filter(event => event.date === selectedDateStr);
+  }, [reminderEvents, selectedDateStr]);
+
+  const handleDayPress = (day: number) => {
+    if (!day) return;
+    const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    setSelectedDateStr(prev => prev === dateStr ? null : dateStr);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -157,9 +169,11 @@ export default function RemindersCalendarScreen() {
                   style={[
                     styles.dayCell,
                     hasEvent(day) && styles.dayWithEvent,
-                    hasEvent(day) && { backgroundColor: `${getEventColor(eventType)}20` }
+                    hasEvent(day) && { backgroundColor: `${getEventColor(eventType)}20` },
+                    day && selectedDateStr === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` && styles.daySelected
                   ]}
                   disabled={!day}
+                  onPress={() => handleDayPress(day as number)}
                 >
                   {day && (
                     <>
@@ -202,39 +216,81 @@ export default function RemindersCalendarScreen() {
           </View>
         </View>
 
+        {/* Selected Events */}
+        {selectedDateStr && (
+          <View style={styles.upcomingSection}>
+            <Text style={styles.upcomingTitle}>Events for {new Date(selectedDateStr).toLocaleDateString()}</Text>
+            {selectedEvents.length === 0 ? (
+              <Text style={styles.noEventsText}>No events scheduled on this day.</Text>
+            ) : (
+              selectedEvents.map((event) => (
+                <TouchableOpacity key={event.id} style={styles.eventItem} onPress={() => router.push(`/reminder-details?id=${event.id}`)}>
+                  <View style={styles.eventIcon}>
+                    <Bell size={16} color={getEventColor(event.type)} />
+                  </View>
+                  <View style={styles.eventContent}>
+                    <View style={styles.eventHeader}>
+                      <Text style={styles.eventTitle}>{event.title}</Text>
+                      <View style={[
+                        styles.priorityBadge,
+                        { backgroundColor: event.priority === 'high' ? '#FEE2E2' : event.priority === 'medium' ? '#FEF3E2' : '#F0FDF4' }
+                      ]}>
+                        <Text style={[
+                          styles.priorityText,
+                          { color: event.priority === 'high' ? '#DC2626' : event.priority === 'medium' ? '#EA580C' : '#059669' }
+                        ]}>
+                          {event.priority}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.eventDate}>
+                      <Clock size={12} color="#6B7280" />
+                      <Text style={styles.eventDateText}>
+                        {new Date(event.date).toLocaleDateString()}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        )}
+
         {/* Upcoming Events */}
-        <View style={styles.upcomingSection}>
-          <Text style={styles.upcomingTitle}>Upcoming Reminders</Text>
-          {upcomingEvents.map((event) => (
-            <TouchableOpacity key={event.id} style={styles.eventItem} onPress={() => router.push(`/reminder-details?id=${event.id}`)}>
-              <View style={styles.eventIcon}>
-                <Bell size={16} color={getEventColor(event.type)} />
-              </View>
-              <View style={styles.eventContent}>
-                <View style={styles.eventHeader}>
-                  <Text style={styles.eventTitle}>{event.title}</Text>
-                  <View style={[
-                    styles.priorityBadge,
-                    { backgroundColor: event.priority === 'high' ? '#FEE2E2' : event.priority === 'medium' ? '#FEF3E2' : '#F0FDF4' }
-                  ]}>
-                    <Text style={[
-                      styles.priorityText,
-                      { color: event.priority === 'high' ? '#DC2626' : event.priority === 'medium' ? '#EA580C' : '#059669' }
+        {!selectedDateStr && (
+          <View style={styles.upcomingSection}>
+            <Text style={styles.upcomingTitle}>Upcoming Reminders</Text>
+            {upcomingEvents.map((event) => (
+              <TouchableOpacity key={event.id} style={styles.eventItem} onPress={() => router.push(`/reminder-details?id=${event.id}`)}>
+                <View style={styles.eventIcon}>
+                  <Bell size={16} color={getEventColor(event.type)} />
+                </View>
+                <View style={styles.eventContent}>
+                  <View style={styles.eventHeader}>
+                    <Text style={styles.eventTitle}>{event.title}</Text>
+                    <View style={[
+                      styles.priorityBadge,
+                      { backgroundColor: event.priority === 'high' ? '#FEE2E2' : event.priority === 'medium' ? '#FEF3E2' : '#F0FDF4' }
                     ]}>
-                      {event.priority}
+                      <Text style={[
+                        styles.priorityText,
+                        { color: event.priority === 'high' ? '#DC2626' : event.priority === 'medium' ? '#EA580C' : '#059669' }
+                      ]}>
+                        {event.priority}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.eventDate}>
+                    <Clock size={12} color="#6B7280" />
+                    <Text style={styles.eventDateText}>
+                      {new Date(event.date).toLocaleDateString()}
                     </Text>
                   </View>
                 </View>
-                <View style={styles.eventDate}>
-                  <Clock size={12} color="#6B7280" />
-                  <Text style={styles.eventDateText}>
-                    {new Date(event.date).toLocaleDateString()}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -329,6 +385,10 @@ const styles = StyleSheet.create({
   dayWithEvent: {
     borderRadius: 8,
   },
+  daySelected: {
+    borderWidth: 2,
+    borderColor: '#2563EB',
+  },
   dayText: {
     fontSize: 14,
     color: '#1F2937',
@@ -390,6 +450,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1F2937',
     marginBottom: 16,
+  },
+  noEventsText: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    paddingVertical: 12,
   },
   eventItem: {
     flexDirection: 'row',

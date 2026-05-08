@@ -39,6 +39,12 @@
     },
     "android": {
       "package": "com.abhinav6427.boltexponativewind"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "14065735-db1e-426b-ac09-36bf179b3fce"
+      }
     }
   }
 }

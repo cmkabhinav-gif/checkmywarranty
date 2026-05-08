@@ -58,8 +58,6 @@ export const NotificationService = {
     body: string,
     data: Record<string, any> = {}
   ) {
-    if (isExpoGo) return null;
-
     const granted = await this.ensurePermissions();
     if (!granted) return null;
 
@@ -85,8 +83,28 @@ export const NotificationService = {
     return id;
   },
 
+  async sendImmediateNotification(title: string, body: string, data: Record<string, any> = {}) {
+    const granted = await this.ensurePermissions();
+    if (!granted) return null;
+
+    const Notifications = await getNotifications();
+    await this.setupAndroidChannel();
+
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data,
+        sound: 'default',
+      },
+      trigger: null, // Send immediately
+    });
+
+    return id;
+  },
+
   async cancelNotifications(ids: string[]) {
-    if (isExpoGo || ids.length === 0) return;
+    if (ids.length === 0) return;
     const Notifications = await getNotifications();
     await Promise.all(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
   },

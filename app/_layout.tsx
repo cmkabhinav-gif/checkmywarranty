@@ -2,12 +2,16 @@ import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
+import { View, Image, Text } from 'react-native';
 import { supabase } from '@/src/services/supabase';
 import { useAuthStore } from '@/src/store/authStore';
+import * as SplashScreen from 'expo-splash-screen';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   useFrameworkReady();
-  const { session, setSession, isLoading, setIsLoading } = useAuthStore();
+  const { session, setSession, isLoading, setIsLoading, requirePasswordSetup } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
@@ -15,6 +19,7 @@ export default function RootLayout() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setIsLoading(false);
+      SplashScreen.hideAsync();
     });
 
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -26,13 +31,32 @@ export default function RootLayout() {
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const inOnboarding = segments[0] === 'onboarding';
 
-    // Keep app browseable without login; only redirect signed-in users away from auth pages.
-    if (session && inAuthGroup) {
-      // Redirect away from the sign-in page.
-      router.replace('/(tabs)');
+    // Force: Splash/Onboarding -> Login -> Tabs.
+    if (!session && !inAuthGroup && !inOnboarding) {
+      router.replace('/(auth)/login');
+      return;
     }
-  }, [session, isLoading, segments]);
+
+    if (session && (inAuthGroup || inOnboarding)) {
+      if (!requirePasswordSetup) {
+        router.replace('/(tabs)');
+      }
+    }
+  }, [session, isLoading, segments, requirePasswordSetup]);
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+        <Image 
+          source={require('../CMW logos/CMW-Transparent.png')}
+          style={{ width: 360, height: 180 }}
+          resizeMode="contain"
+        />
+      </View>
+    );
+  }
 
   return (
     <>

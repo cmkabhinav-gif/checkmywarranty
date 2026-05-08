@@ -31,17 +31,33 @@ const OnboardingScreen = () => {
   const cardsAnim = useRef(new Animated.Value(0)).current;
   const shieldAnim = useRef(new Animated.Value(0)).current;
   const splashFadeAnim = useRef(new Animated.Value(0)).current;
+  const splashScaleAnim = useRef(new Animated.Value(0.92)).current;
+  const splashLine1Anim = useRef(new Animated.Value(0)).current;
+  const splashLine2Anim = useRef(new Animated.Value(0)).current;
+  const splashLine3Anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(splashFadeAnim, {
-      toValue: 1,
-      duration: 700,
-      useNativeDriver: true,
-    }).start();
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(splashFadeAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(splashScaleAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.timing(splashLine1Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      Animated.timing(splashLine2Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      Animated.timing(splashLine3Anim, { toValue: 1, duration: 600, useNativeDriver: true }),
+    ]).start();
 
     const splashTimer = setTimeout(() => {
-      setShowSplash(false);
-    }, 2000);
+      router.replace('/(auth)/login');
+    }, 4000);
 
     return () => clearTimeout(splashTimer);
   }, []);
@@ -203,7 +219,7 @@ const OnboardingScreen = () => {
       </Animated.View>
 
       <View style={styles.textContainer}>
-        <Text style={styles.headline}>Never lose a bill</Text>
+        <Text style={styles.headline}>Never lose a bill.</Text>
         <Text style={styles.description}>
           Keep all your important bills and receipts safe in one secure digital vault
         </Text>
@@ -287,7 +303,7 @@ const OnboardingScreen = () => {
       </Animated.View>
 
       <View style={styles.textContainer}>
-        <Text style={styles.headline}>Smart reminders, zero stress</Text>
+        <Text style={styles.headline}>Smart reminders, zero stress.</Text>
         <Text style={styles.description}>
           Never miss important dates with intelligent notifications and calendar integration
         </Text>
@@ -377,7 +393,7 @@ const OnboardingScreen = () => {
       </Animated.View>
 
       <View style={styles.textContainer}>
-        <Text style={styles.headline}>Store every document in your pocket</Text>
+        <Text style={styles.headline}>Store every document in your pocket.</Text>
         <Text style={styles.description}>
           Digitize and secure all your important documents with military-grade encryption
         </Text>
@@ -390,10 +406,21 @@ const OnboardingScreen = () => {
       {showSplash ? (
         <View style={styles.logoSplashContainer}>
           <Animated.Image
-            source={require('../assets/images/icon.png')}
-            style={[styles.logoSplashImage, { opacity: splashFadeAnim }]}
+            source={require('../CMW logos/CMW-Transparent.png')}
+            style={[
+              styles.logoSplashImage,
+              {
+                opacity: splashFadeAnim,
+                transform: [{ scale: splashScaleAnim }],
+              },
+            ]}
             resizeMode="contain"
           />
+          <View style={styles.splashTextContainer}>
+            <Animated.Text style={[styles.splashAnimatedText, { opacity: splashLine1Anim }]}>Never lose a bill.</Animated.Text>
+            <Animated.Text style={[styles.splashAnimatedText, { opacity: splashLine2Anim }]}>Smart reminders, zero stress.</Animated.Text>
+            <Animated.Text style={[styles.splashAnimatedText, { opacity: splashLine3Anim }]}>Store every document in your pocket.</Animated.Text>
+          </View>
         </View>
       ) : (
       <LinearGradient
@@ -403,8 +430,8 @@ const OnboardingScreen = () => {
         {/* Header */}
         <View style={styles.header}>
           <Image 
-            source={require('../assets/images/icon.png')}
-            style={styles.logo}
+            source={require('../CMW logos/CMW-Transparent.png')}
+            style={{ width: 100, height: 40 }}
             resizeMode="contain"
           />
           <TouchableOpacity onPress={handleSkip}>
@@ -473,8 +500,63 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoSplashImage: {
-    width: 130,
-    height: 130,
+    width: 360,
+    height: 180,
+  },
+  splashTextContainer: {
+    marginTop: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  splashAnimatedText: {
+    fontSize: 16,
+    color: '#4B5563',
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  splashLogoWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cmwLogoBox: {
+    width: 120,
+    height: 120,
+    backgroundColor: '#1E3A8A',
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    shadowColor: '#1E3A8A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  cmwLogoText: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    letterSpacing: 2,
+  },
+  cmwLogoSubText: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#1F2937',
+    letterSpacing: 0.5,
+  },
+  smallLogoBox: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#1E3A8A',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  smallLogoText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    letterSpacing: 1,
   },
   header: {
     flexDirection: 'row',

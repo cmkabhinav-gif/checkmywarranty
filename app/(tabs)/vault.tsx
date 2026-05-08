@@ -13,6 +13,7 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcase, FileImage, Plus, List } from 'lucide-react-native';
 import { VaultService } from '@/src/services/vault';
+import { FilterChips } from '@/src/components/FilterChips';
 
 const categories = [
   { id: 'identity', name: 'Identity Documents', icon: FileText, color: '#EBF4FF' },
@@ -28,6 +29,7 @@ const categories = [
 
 export default function VaultScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState('all');
   const [documents, setDocuments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,14 +55,29 @@ export default function VaultScreen() {
   };
 
   const filteredDocuments = useMemo(() => {
+    let filtered = documents;
+
+    if (filterType !== 'all') {
+      filtered = filtered.filter((doc) => {
+        const type = (doc.document_type || '').toLowerCase();
+        if (filterType === 'image') return type.includes('image');
+        if (filterType === 'pdf') return type.includes('pdf');
+        if (filterType === 'other') return !type.includes('image') && !type.includes('pdf');
+        return true;
+      });
+    }
+
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return documents;
-    return documents.filter((document) => {
-      const filename = document.file_url?.split('/').pop()?.toLowerCase() || '';
-      const type = (document.document_type || '').toLowerCase();
-      return filename.includes(query) || type.includes(query);
-    });
-  }, [documents, searchQuery]);
+    if (query) {
+      filtered = filtered.filter((document) => {
+        const filename = document.file_url?.split('/').pop()?.toLowerCase() || '';
+        const type = (document.document_type || '').toLowerCase();
+        return filename.includes(query) || type.includes(query);
+      });
+    }
+    
+    return filtered;
+  }, [documents, searchQuery, filterType]);
 
   const getVaultDisplayName = (document: any) => {
     const fileName = document.file_url?.split('/').pop() || 'Document';
@@ -104,6 +121,59 @@ export default function VaultScreen() {
           </View>
         </View>
 
+        <FilterChips 
+          options={[
+            { id: 'all', label: 'All Documents' },
+            { id: 'image', label: 'Images' },
+            { id: 'pdf', label: 'PDFs' },
+            { id: 'other', label: 'Others' }
+          ]} 
+          selectedId={filterType} 
+          onSelect={setFilterType} 
+        />
+
+        {loading ? (
+          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
+        ) : filteredDocuments.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Documents</Text>
+            <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
+              {filteredDocuments.slice(0, 5).map((document) => (
+                <TouchableOpacity
+                  key={document.id}
+                  style={styles.documentCard}
+                  onPress={() => handleDocumentPress(document.id)}
+                >
+                  {isImageDocument(document) ? (
+                    <Image source={{ uri: document.file_url }} style={styles.documentThumb} />
+                  ) : (
+                    <View style={styles.documentIcon}>
+                      <FileText size={24} color="#6B7280" />
+                    </View>
+                  )}
+                  <View style={styles.documentInfo}>
+                    <Text style={styles.documentName}>{getVaultDisplayName(document)}</Text>
+                    <Text style={styles.documentCategory}>Vault Document</Text>
+                    <Text style={styles.documentDate}>
+                      Added: {new Date(document.created_at).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  <View style={styles.documentType}>
+                    <Text style={styles.documentTypeText}>
+                      {(document.document_type || 'FILE').replace('application/', '').toUpperCase()}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Documents</Text>
+            <Text style={styles.subtitle}>No vault documents found yet.</Text>
+          </View>
+        )}
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Add New Document</Text>
           <View style={styles.categoriesGrid}>
@@ -124,46 +194,6 @@ export default function VaultScreen() {
             })}
           </View>
         </View>
-
-        {loading ? (
-          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20 }} />
-        ) : filteredDocuments.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Documents</Text>
-            {filteredDocuments.slice(0, 5).map((document) => (
-              <TouchableOpacity
-                key={document.id}
-                style={styles.documentCard}
-                onPress={() => handleDocumentPress(document.id)}
-              >
-                {isImageDocument(document) ? (
-                  <Image source={{ uri: document.file_url }} style={styles.documentThumb} />
-                ) : (
-                  <View style={styles.documentIcon}>
-                    <FileText size={24} color="#6B7280" />
-                  </View>
-                )}
-                <View style={styles.documentInfo}>
-                  <Text style={styles.documentName}>{getVaultDisplayName(document)}</Text>
-                  <Text style={styles.documentCategory}>Vault Document</Text>
-                  <Text style={styles.documentDate}>
-                    Added: {new Date(document.created_at).toLocaleDateString()}
-                  </Text>
-                </View>
-                <View style={styles.documentType}>
-                  <Text style={styles.documentTypeText}>
-                    {(document.document_type || 'FILE').replace('application/', '').toUpperCase()}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Documents</Text>
-            <Text style={styles.subtitle}>No vault documents found yet.</Text>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );

@@ -103,8 +103,21 @@ export default function AccountScreen() {
   const displayName = fullName?.trim() || session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'User';
 
   const handleLogout = async () => {
-    await AuthService.signOut();
-    router.replace('/(auth)/login');
+    useAuthStore.getState().setIsLoading(true);
+    try {
+      await AuthService.signOut();
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      useAuthStore.getState().setSession(null);
+      useAuthStore.getState().setRequirePasswordSetup(false);
+      
+      router.replace('/(auth)/login');
+      
+      setTimeout(() => {
+        useAuthStore.getState().setIsLoading(false);
+      }, 1500); // Show splash screen for 1.5 seconds during logout transition
+    }
   };
 
   const handlePickProfileImage = async () => {

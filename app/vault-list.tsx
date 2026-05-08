@@ -51,7 +51,7 @@ export default function VaultListScreen() {
   };
 
   const categories = useMemo(
-    () => ['all', ...new Set(documents.map((doc) => getDocumentCategory(doc)))],
+    () => Array.from(new Set(documents.map((doc) => getDocumentCategory(doc)))),
     [documents]
   );
 

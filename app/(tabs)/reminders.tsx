@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { ReminderCategories, RemindersService } from '@/src/services/reminders';
+import { FilterChips } from '@/src/components/FilterChips';
 
 const categories = [
   { id: 'bills', name: 'Bill Payments', icon: FileText, color: '#EBF4FF' },
@@ -27,29 +28,46 @@ const categories = [
 
 export default function RemindersScreen() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [upcomingReminders, setUpcomingReminders] = useState<any[]>([]);
+  const [filterType, setFilterType] = useState('all');
+  const [reminders, setReminders] = useState<any[]>([]);
 
   useFocusEffect(
     React.useCallback(() => {
       const fetchReminders = async () => {
         const { data } = await RemindersService.getReminders();
-        const upcoming = (data || [])
-          .filter((item) => item.status === 'upcoming')
+        const mapped = (data || [])
           .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
-          .slice(0, 5)
           .map((item) => ({
             id: item.id,
             title: item.metadata?.title || 'Reminder',
             time: new Date(item.reminder_date).toLocaleString(),
             canSnooze: true,
             type: item.metadata?.category || 'other',
+            status: item.status,
           }));
-        setUpcomingReminders(upcoming);
+        setReminders(mapped);
       };
 
       fetchReminders();
     }, [])
   );
+
+  const filteredReminders = React.useMemo(() => {
+    let filtered = reminders;
+
+    if (filterType !== 'all') {
+      filtered = filtered.filter((r) => r.status === filterType);
+    }
+
+    const query = searchQuery.trim().toLowerCase();
+    if (query) {
+      filtered = filtered.filter((r) => {
+        return (r.title || '').toLowerCase().includes(query) || (r.type || '').toLowerCase().includes(query);
+      });
+    }
+
+    return filtered.slice(0, 5); // recent 5
+  }, [reminders, searchQuery, filterType]);
 
   const handleCategoryPress = (categoryId: string) => {
     router.push(`/add-reminder?category=${categoryId}`);
@@ -93,6 +111,57 @@ export default function RemindersScreen() {
           </View>
         </View>
 
+        <FilterChips 
+          options={[
+            { id: 'all', label: 'All Reminders' },
+            { id: 'upcoming', label: 'Upcoming' },
+            { id: 'overdue', label: 'Overdue' },
+            { id: 'completed', label: 'Completed' }
+          ]} 
+          selectedId={filterType} 
+          onSelect={setFilterType} 
+        />
+
+        {filteredReminders.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Reminders</Text>
+            <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
+              {filteredReminders.map((reminder) => {
+                const iconMatch = categories.find((c) => c.id === reminder.type);
+                const IconComponent = iconMatch?.icon || Gift;
+
+                return (
+                  <TouchableOpacity
+                    key={reminder.id}
+                    style={styles.reminderCard}
+                    onPress={() => handleReminderPress(reminder.id)}
+                  >
+                    <View style={[styles.reminderIcon, { backgroundColor: iconMatch?.color || '#F8FAFC' }]}>
+                      <IconComponent size={24} color="#6B7280" />
+                    </View>
+                    <View style={styles.reminderContent}>
+                      <Text style={styles.reminderTitle}>{reminder.title}</Text>
+                      <Text style={styles.reminderBrand}>{iconMatch?.name || 'General'}</Text>
+                      <Text style={styles.reminderTime}>{reminder.time}</Text>
+                      <View style={[styles.statusBadge, reminder.status === 'overdue' && { backgroundColor: '#FEE2E2' }, reminder.status === 'completed' && { backgroundColor: '#F3F4F6' }]}>
+                        <Text style={[styles.statusText, reminder.status === 'overdue' && { color: '#DC2626' }, reminder.status === 'completed' && { color: '#6B7280' }]}>{reminder.status.charAt(0).toUpperCase() + reminder.status.slice(1)}</Text>
+                      </View>
+                    </View>
+                    {reminder.canSnooze && reminder.status !== 'completed' && (
+                      <TouchableOpacity
+                        style={styles.snoozeButton}
+                        onPress={() => handleSnooze(reminder.id)}
+                      >
+                        <Clock size={16} color="#6B7280" />
+                      </TouchableOpacity>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Add New Reminder</Text>
           <View style={styles.categoriesGrid}>
@@ -114,35 +183,6 @@ export default function RemindersScreen() {
             })}
           </View>
         </View>
-
-        {upcomingReminders.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Upcoming Reminders</Text>
-            {upcomingReminders.map((reminder) => (
-              <TouchableOpacity
-                key={reminder.id}
-                style={styles.reminderCard}
-                onPress={() => handleReminderPress(reminder.id)}
-              >
-                <View style={styles.reminderContent}>
-                  <Text style={styles.reminderTitle}>{reminder.title}</Text>
-                  <Text style={styles.reminderTime}>{reminder.time}</Text>
-                  <View style={styles.reminderTypeBadge}>
-                    <Text style={styles.reminderTypeBadgeText}>{reminder.type.replace('-', ' ')}</Text>
-                  </View>
-                </View>
-                {reminder.canSnooze && (
-                  <TouchableOpacity
-                    style={styles.snoozeButton}
-                    onPress={() => handleSnooze(reminder.id)}
-                  >
-                    <Text style={styles.snoozeButtonText}>Snooze</Text>
-                  </TouchableOpacity>
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -273,6 +313,14 @@ const styles = StyleSheet.create({
   },
   reminderContent: {
     flex: 1,
+    marginLeft: 16,
+  },
+  reminderIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reminderTitle: {
     fontSize: 16,
@@ -280,29 +328,32 @@ const styles = StyleSheet.create({
     color: '#1F2937',
     marginBottom: 4,
   },
-  reminderTime: {
+  reminderBrand: {
     fontSize: 14,
     color: '#6B7280',
+    marginBottom: 4,
+  },
+  reminderTime: {
+    fontSize: 12,
+    color: '#9CA3AF',
     marginBottom: 8,
   },
-  reminderTypeBadge: {
-    backgroundColor: '#F3F4F6',
+  statusBadge: {
+    backgroundColor: '#E0F2FE',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
-  reminderTypeBadgeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#6B7280',
-    textTransform: 'capitalize',
+  statusText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#0284C7',
   },
   snoozeButton: {
     backgroundColor: '#F3F4F6',
     borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    padding: 10,
   },
   snoozeButtonText: {
     fontSize: 14,

@@ -13,6 +13,7 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import { Search, Plus, Smartphone, Car, Sofa, Dumbbell, Wrench, Gem, Trophy, Package, Chrome as Home, List, Calendar } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
+import { FilterChips } from '@/src/components/FilterChips';
 
 const categories = [
   { id: 'electronics', name: 'Electronics', icon: Smartphone, color: '#EBF4FF' },
@@ -28,6 +29,7 @@ const categories = [
 
 export default function WarrantyScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState('all');
   const [warranties, setWarranties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -78,15 +80,33 @@ export default function WarrantyScreen() {
   };
 
   const filteredWarranties = useMemo(() => {
+    let filtered = warranties;
+
+    if (filterType !== 'all') {
+      const today = new Date();
+      filtered = filtered.filter((warranty) => {
+        const expiry = new Date(warranty.expiry_date);
+        const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
+        
+        if (filterType === 'expired') return daysLeft < 0;
+        if (filterType === 'expiring_soon') return daysLeft >= 0 && daysLeft < 30;
+        if (filterType === 'active') return daysLeft >= 0;
+        return true;
+      });
+    }
+
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return warranties;
-    return warranties.filter((warranty) => {
-      const title = (warranty.title || '').toLowerCase();
-      const provider = (warranty.provider || '').toLowerCase();
-      const category = (warranty.category || '').toLowerCase();
-      return title.includes(query) || provider.includes(query) || category.includes(query);
-    });
-  }, [warranties, searchQuery]);
+    if (query) {
+      filtered = filtered.filter((warranty) => {
+        const title = (warranty.title || '').toLowerCase();
+        const provider = (warranty.provider || '').toLowerCase();
+        const category = (warranty.category || '').toLowerCase();
+        return title.includes(query) || provider.includes(query) || category.includes(query);
+      });
+    }
+
+    return filtered;
+  }, [warranties, searchQuery, filterType]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -118,6 +138,59 @@ export default function WarrantyScreen() {
           </View>
         </View>
 
+        <FilterChips 
+          options={[
+            { id: 'all', label: 'All Warranties' },
+            { id: 'active', label: 'Active' },
+            { id: 'expiring_soon', label: 'Expiring Soon' },
+            { id: 'expired', label: 'Expired' }
+          ]} 
+          selectedId={filterType} 
+          onSelect={setFilterType} 
+        />
+
+        {loading ? (
+          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
+        ) : filteredWarranties.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Warranties</Text>
+            <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
+              {filteredWarranties.map((warranty) => (
+                <TouchableOpacity
+                  key={warranty.id}
+                  style={styles.warrantyCard}
+                  onPress={() => handleWarrantyPress(warranty.id)}
+                >
+                  {getWarrantyPreviewImage(warranty) ? (
+                    <Image source={{ uri: getWarrantyPreviewImage(warranty) }} style={styles.warrantyPreviewImage} />
+                  ) : (
+                    <View style={styles.warrantyIcon}>
+                      <Package size={24} color="#6B7280" />
+                    </View>
+                  )}
+                  <View style={styles.warrantyInfo}>
+                    <Text style={styles.warrantyName}>{warranty.title}</Text>
+                    <Text style={styles.warrantyBrand}>{warranty.provider}</Text>
+                    <Text style={styles.warrantyExpiry}>
+                      Expires: {new Date(warranty.expiry_date).toLocaleDateString()}
+                    </Text>
+                    <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(warranty.expiry_date)}20` }]}>
+                      <Text style={[styles.statusText, { color: getStatusColor(warranty.expiry_date) }]}>
+                        {getStatusText(warranty.expiry_date)}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recent Warranties</Text>
+            <Text style={styles.subtitle}>No warranties match your search.</Text>
+          </View>
+        )}
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Add New Warranty</Text>
           <View style={styles.categoriesGrid}>
@@ -138,46 +211,6 @@ export default function WarrantyScreen() {
             })}
           </View>
         </View>
-
-        {loading ? (
-          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20 }} />
-        ) : filteredWarranties.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Warranties</Text>
-            {filteredWarranties.map((warranty) => (
-              <TouchableOpacity
-                key={warranty.id}
-                style={styles.warrantyCard}
-                onPress={() => handleWarrantyPress(warranty.id)}
-              >
-                {getWarrantyPreviewImage(warranty) ? (
-                  <Image source={{ uri: getWarrantyPreviewImage(warranty) }} style={styles.warrantyPreviewImage} />
-                ) : (
-                  <View style={styles.warrantyIcon}>
-                    <Package size={24} color="#6B7280" />
-                  </View>
-                )}
-                <View style={styles.warrantyInfo}>
-                  <Text style={styles.warrantyName}>{warranty.title}</Text>
-                  <Text style={styles.warrantyBrand}>{warranty.provider}</Text>
-                  <Text style={styles.warrantyExpiry}>
-                    Expires: {new Date(warranty.expiry_date).toLocaleDateString()}
-                  </Text>
-                  <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(warranty.expiry_date)}20` }]}>
-                    <Text style={[styles.statusText, { color: getStatusColor(warranty.expiry_date) }]}>
-                      {getStatusText(warranty.expiry_date)}
-                    </Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Warranties</Text>
-            <Text style={styles.subtitle}>No warranties match your search.</Text>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );

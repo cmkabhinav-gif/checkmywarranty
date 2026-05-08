@@ -13,6 +13,8 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Calendar, Clock, AlignLeft, Tag, Plus, X } from 'lucide-react-native';
 import { ReminderCategories, RemindersService, getReminderCategoryName } from '@/src/services/reminders';
+import { NotificationService } from '@/src/services/notifications';
+import { CalendarSyncService } from '@/src/services/calendar';
 
 interface ReminderInstance {
   beforeValue: number;
@@ -36,6 +38,7 @@ export default function AddReminderScreen() {
   const [hasSnooze, setHasSnooze] = useState(false);
   const [snoozeValue, setSnoozeValue] = useState(15);
   const [snoozeUnit, setSnoozeUnit] = useState<'hours' | 'days' | 'weeks'>('hours');
+  const [syncToCalendar, setSyncToCalendar] = useState(false);
   const [reminderInstances, setReminderInstances] = useState<ReminderInstance[]>([
     { beforeValue: 1, beforeUnit: 'days' }
   ]);
@@ -113,6 +116,16 @@ export default function AddReminderScreen() {
     if (error) {
       Alert.alert('Error', error.message || 'Failed to save reminder');
       return;
+    }
+
+    await NotificationService.sendImmediateNotification(
+      'Reminder Set Successfully',
+      `Your reminder for "${title}" has been saved.`,
+      { type: 'confirmation' }
+    );
+
+    if (syncToCalendar) {
+      await CalendarSyncService.syncToCalendar(title, new Date(reminderDate), description || subtitle);
     }
 
     Alert.alert('Success', isEditMode ? 'Reminder updated successfully!' : 'Reminder created successfully!', [
@@ -317,6 +330,16 @@ export default function AddReminderScreen() {
               onValueChange={setHasSnooze}
               trackColor={{ false: '#E5E7EB', true: '#2563EB' }}
               thumbColor={hasSnooze ? '#FFFFFF' : '#FFFFFF'}
+            />
+          </View>
+
+          <View style={styles.switchContainer}>
+            <Text style={styles.switchLabel}>Sync to Device Calendar</Text>
+            <Switch
+              value={syncToCalendar}
+              onValueChange={setSyncToCalendar}
+              trackColor={{ false: '#E5E7EB', true: '#2563EB' }}
+              thumbColor={syncToCalendar ? '#FFFFFF' : '#FFFFFF'}
             />
           </View>
 

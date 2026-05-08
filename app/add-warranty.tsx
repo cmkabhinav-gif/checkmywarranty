@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { WarrantiesService, DocumentUpload } from '@/src/services/warranties';
+import { CalendarSyncService } from '@/src/services/calendar';
 
 interface Service {
   name: string;
@@ -62,6 +63,7 @@ export default function AddWarrantyScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>((category as string) || 'other');
   const [hasFreeServices, setHasFreeServices] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
+  const [syncToCalendar, setSyncToCalendar] = useState(false);
 
   useEffect(() => {
     const loadWarrantyForEdit = async () => {
@@ -202,6 +204,14 @@ export default function AddWarrantyScreen() {
       : await WarrantiesService.addWarrantyWithDocuments(payload, uploadedFiles);
 
     setIsSaving(false);
+
+    if (!error && syncToCalendar) {
+      await CalendarSyncService.syncToCalendar(
+        `Warranty Expires: ${productName}`,
+        eDate,
+        `Warranty for ${productName} (${brand}) is expiring.`
+      );
+    }
 
     if (error) {
       Alert.alert('Error', error.message);
@@ -412,6 +422,16 @@ export default function AddWarrantyScreen() {
               onValueChange={setHasFreeServices}
               trackColor={{ false: '#E5E7EB', true: '#2563EB' }}
               thumbColor={hasFreeServices ? '#FFFFFF' : '#FFFFFF'}
+            />
+          </View>
+
+          <View style={styles.switchContainer}>
+            <Text style={styles.switchLabel}>Sync Expiration to Calendar</Text>
+            <Switch
+              value={syncToCalendar}
+              onValueChange={setSyncToCalendar}
+              trackColor={{ false: '#E5E7EB', true: '#2563EB' }}
+              thumbColor={syncToCalendar ? '#FFFFFF' : '#FFFFFF'}
             />
           </View>
 
