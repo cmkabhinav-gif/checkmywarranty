@@ -257,4 +257,27 @@ export const RemindersService = {
     if (!notifId) return { error: new Error('Unable to schedule snooze notification') };
     return { error: null };
   },
+
+  async markAsCompleted(id: string) {
+    try {
+      const { session } = useAuthStore.getState();
+      if (!session?.user) throw new Error('User not authenticated');
+
+      const current = await this.getReminderById(id);
+      if (current.data?.metadata?.notificationIds?.length) {
+        await NotificationService.cancelNotifications(current.data.metadata.notificationIds);
+      }
+
+      const { error } = await supabase
+        .from('reminders')
+        .update({ is_active: false })
+        .eq('id', id)
+        .eq('user_id', session.user.id);
+
+      if (error) throw error;
+      return { error: null };
+    } catch (error: any) {
+      return { error };
+    }
+  },
 };

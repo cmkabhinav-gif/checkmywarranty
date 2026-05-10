@@ -67,7 +67,7 @@ export default function WarrantyListScreen() {
     const expiry = new Date(expiryDate);
     const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
     if (daysLeft < 0) return 'expired';
-    if (daysLeft < 30) return 'expiring';
+    if (daysLeft <= 7) return 'expiring';
     return 'active';
   };
 

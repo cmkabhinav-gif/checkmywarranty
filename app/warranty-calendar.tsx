@@ -7,9 +7,12 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Modal,
+  TextInput,
+  Image,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ArrowLeft, ChevronLeft, ChevronRight, Calendar } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft, ChevronRight, Calendar, Package, MoreHorizontal } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
 
 const months = [
@@ -22,6 +25,9 @@ export default function WarrantyCalendarScreen() {
   const [warranties, setWarranties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
+  const [expiringThreshold, setExpiringThreshold] = useState(7);
+  const [showThresholdModal, setShowThresholdModal] = useState(false);
+  const [tempThreshold, setTempThreshold] = useState('7');
 
   useFocusEffect(
     React.useCallback(() => {
@@ -39,8 +45,40 @@ export default function WarrantyCalendarScreen() {
     const expiry = new Date(date);
     const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
     if (daysLeft < 0) return 'expired';
-    if (daysLeft < 30) return 'expiring';
+    if (daysLeft < expiringThreshold) return 'expiring';
     return 'active';
+  };
+
+  const handleToggleThreshold = () => {
+    setTempThreshold(expiringThreshold.toString());
+    setShowThresholdModal(true);
+  };
+
+  const applyThreshold = () => {
+    const val = parseInt(tempThreshold);
+    if (!isNaN(val) && val > 0) {
+      setExpiringThreshold(val);
+    }
+    setShowThresholdModal(false);
+  };
+
+  const getStatusColor = (date: string) => {
+    const type = getTypeFromExpiry(date);
+    return getEventColor(type);
+  };
+  
+  const getStatusText = (date: string) => {
+    const type = getTypeFromExpiry(date);
+    switch (type) {
+      case 'expiring': return 'Expiring Soon';
+      case 'expired': return 'Expired';
+      default: return 'Active';
+    }
+  };
+
+  const getWarrantyPreviewImage = (warranty: any) => {
+    const imageDoc = warranty?.documents?.find((doc: any) => doc.document_type?.includes('image'));
+    return imageDoc?.file_url || null;
   };
 
   const warrantyEvents = useMemo(
@@ -52,6 +90,8 @@ export default function WarrantyCalendarScreen() {
           title: w.title,
           type: getTypeFromExpiry(w.expiry_date),
           id: w.id,
+          provider: w.provider || 'Warranty',
+          originalWarranty: w,
         })),
     [warranties]
   );
@@ -156,29 +196,28 @@ export default function WarrantyCalendarScreen() {
           <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20 }} />
         ) : (
           <>
-        {/* Calendar Header */}
-        <View style={styles.calendarHeader}>
-          <TouchableOpacity 
-            style={styles.navButton} 
-            onPress={() => navigateMonth('prev')}
-          >
-            <ChevronLeft size={24} color="#1F2937" />
-          </TouchableOpacity>
-          
-          <Text style={styles.monthYear}>
-            {months[currentDate.getMonth()]} {currentDate.getFullYear()}
-          </Text>
-          
-          <TouchableOpacity 
-            style={styles.navButton} 
-            onPress={() => navigateMonth('next')}
-          >
-            <ChevronRight size={24} color="#1F2937" />
-          </TouchableOpacity>
-        </View>
-
         {/* Calendar Grid */}
         <View style={styles.calendar}>
+          {/* Calendar Header */}
+          <View style={styles.calendarHeader}>
+            <TouchableOpacity 
+              style={styles.navButton} 
+              onPress={() => navigateMonth('prev')}
+            >
+              <ChevronLeft size={24} color="#1F2937" />
+            </TouchableOpacity>
+            
+            <Text style={styles.monthYear}>
+              {months[currentDate.getMonth()]} {currentDate.getFullYear()}
+            </Text>
+            
+            <TouchableOpacity 
+              style={styles.navButton} 
+              onPress={() => navigateMonth('next')}
+            >
+              <ChevronRight size={24} color="#1F2937" />
+            </TouchableOpacity>
+          </View>
           {/* Day headers */}
           <View style={styles.dayHeaders}>
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, idx) => (
@@ -234,24 +273,49 @@ export default function WarrantyCalendarScreen() {
           </View>
         </View>
 
-        {/* Legend */}
-        <View style={styles.legend}>
-          <Text style={styles.legendTitle}>Legend</Text>
-          <View style={styles.legendItems}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: '#059669' }]} />
-              <Text style={styles.legendText}>Active</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: '#EA580C' }]} />
-              <Text style={styles.legendText}>Expiring Soon</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: '#DC2626' }]} />
-              <Text style={styles.legendText}>Expired</Text>
-            </View>
+        {/* Minimalist Legend & Settings */}
+        <View style={styles.minimalLegend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: '#059669' }]} />
+            <Text style={styles.legendText}>Active</Text>
+          </View>
+          <TouchableOpacity style={styles.legendItem} onPress={handleToggleThreshold}>
+            <View style={[styles.legendDot, { backgroundColor: '#EA580C' }]} />
+            <Text style={styles.legendTextClickable}>Expiring (&lt; {expiringThreshold}d)</Text>
+          </TouchableOpacity>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: '#DC2626' }]} />
+            <Text style={styles.legendText}>Expired</Text>
           </View>
         </View>
+
+        <Modal
+          visible={showThresholdModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowThresholdModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Set "Expiring Soon" Threshold</Text>
+              <Text style={styles.modalDesc}>How many days before expiration should a warranty be marked as "Expiring Soon"?</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={tempThreshold}
+                onChangeText={setTempThreshold}
+                keyboardType="numeric"
+              />
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowThresholdModal(false)}>
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.modalApplyBtn} onPress={applyThreshold}>
+                  <Text style={styles.modalApplyText}>Apply</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
 
         {/* Selected Events */}
         {selectedDateStr && (
@@ -260,29 +324,37 @@ export default function WarrantyCalendarScreen() {
             {selectedEvents.length === 0 ? (
               <Text style={styles.noEventsText}>No events for this date</Text>
             ) : (
-              selectedEvents.map((event) => (
+              selectedEvents.map((warranty) => (
                 <TouchableOpacity
-                  key={event.id}
-                  style={styles.eventItem}
-                  onPress={() => router.push(`/warranty-details?id=${event.id}`)}
+                  key={warranty.id}
+                  style={styles.warrantyCard}
+                  onPress={() => router.push(`/warranty-details?id=${warranty.id}`)}
                 >
-                  <View style={styles.eventDate}>
-                    <Calendar size={16} color="#6B7280" />
-                    <Text style={styles.eventDateText}>
-                      {new Date(event.date).toLocaleDateString()}
-                    </Text>
-                  </View>
-                  <Text style={styles.eventTitle}>{event.title}</Text>
-                  <View style={[
-                    styles.eventTypeBadge,
-                    { backgroundColor: `${getEventColor(event.type)}20` }
-                  ]}>
-                    <Text style={[
-                      styles.eventTypeText,
-                      { color: getEventColor(event.type) }
-                    ]}>
-                      {event.type}
-                    </Text>
+                  {getWarrantyPreviewImage(warranty.originalWarranty) ? (
+                    <Image source={{ uri: getWarrantyPreviewImage(warranty.originalWarranty) as string }} style={styles.warrantyPreviewImage} />
+                  ) : (
+                    <View style={styles.warrantyIcon}>
+                      <Package size={24} color="#6B7280" />
+                    </View>
+                  )}
+                  <View style={styles.warrantyInfo}>
+                    <View style={styles.warrantyHeader}>
+                      <Text style={styles.warrantyName} numberOfLines={1}>{warranty.title}</Text>
+                      <TouchableOpacity style={styles.moreButton} onPress={() => router.push(`/add-warranty?mode=edit&id=${warranty.id}`)}>
+                        <MoreHorizontal size={20} color="#9CA3AF" />
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={styles.warrantyBrand}>{warranty.provider}</Text>
+                    <View style={styles.warrantyFooter}>
+                      <Text style={styles.warrantyExpiry}>
+                        Expires: {new Date(warranty.date).toLocaleDateString()}
+                      </Text>
+                      <View style={[styles.statusBadge, { backgroundColor: `${getEventColor(warranty.type)}15` }]}>
+                        <Text style={[styles.statusText, { color: getEventColor(warranty.type) }]}>
+                          {warranty.type === 'expiring' ? 'Expiring Soon' : warranty.type === 'expired' ? 'Expired' : 'Active'}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               ))
@@ -294,29 +366,37 @@ export default function WarrantyCalendarScreen() {
         {!selectedDateStr && (
           <View style={styles.upcomingSection}>
             <Text style={styles.upcomingTitle}>Upcoming Warranties</Text>
-            {upcomingEvents.map((event) => (
+            {upcomingEvents.map((warranty) => (
               <TouchableOpacity
-                key={event.id}
-                style={styles.eventItem}
-                onPress={() => router.push(`/warranty-details?id=${event.id}`)}
+                key={warranty.id}
+                style={styles.warrantyCard}
+                onPress={() => router.push(`/warranty-details?id=${warranty.id}`)}
               >
-                <View style={styles.eventDate}>
-                  <Calendar size={16} color="#6B7280" />
-                  <Text style={styles.eventDateText}>
-                    {new Date(event.date).toLocaleDateString()}
-                  </Text>
-                </View>
-                <Text style={styles.eventTitle}>{event.title}</Text>
-                <View style={[
-                  styles.eventTypeBadge,
-                  { backgroundColor: `${getEventColor(event.type)}20` }
-                ]}>
-                  <Text style={[
-                    styles.eventTypeText,
-                    { color: getEventColor(event.type) }
-                  ]}>
-                    {event.type}
-                  </Text>
+                {getWarrantyPreviewImage(warranty.originalWarranty) ? (
+                  <Image source={{ uri: getWarrantyPreviewImage(warranty.originalWarranty) as string }} style={styles.warrantyPreviewImage} />
+                ) : (
+                  <View style={styles.warrantyIcon}>
+                    <Package size={24} color="#6B7280" />
+                  </View>
+                )}
+                <View style={styles.warrantyInfo}>
+                  <View style={styles.warrantyHeader}>
+                    <Text style={styles.warrantyName} numberOfLines={1}>{warranty.title}</Text>
+                    <TouchableOpacity style={styles.moreButton} onPress={() => router.push(`/add-warranty?mode=edit&id=${warranty.id}`)}>
+                      <MoreHorizontal size={20} color="#9CA3AF" />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.warrantyBrand}>{warranty.provider}</Text>
+                  <View style={styles.warrantyFooter}>
+                    <Text style={styles.warrantyExpiry}>
+                      Expires: {new Date(warranty.date).toLocaleDateString()}
+                    </Text>
+                    <View style={[styles.statusBadge, { backgroundColor: `${getEventColor(warranty.type)}15` }]}>
+                      <Text style={[styles.statusText, { color: getEventColor(warranty.type) }]}>
+                        {warranty.type === 'expiring' ? 'Expiring Soon' : warranty.type === 'expired' ? 'Expired' : 'Active'}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
               </TouchableOpacity>
             ))}
@@ -364,15 +444,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 3,
+    marginBottom: 16,
   },
   navButton: {
     padding: 8,
@@ -402,11 +474,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
-    color: '#6366F1',
+    color: '#1F2937',
     paddingVertical: 8,
   },
   weekendHeader: {
-    color: '#EC4899',
+    color: '#1F2937',
   },
   daysGrid: {
     flexDirection: 'row',
@@ -448,26 +520,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
   },
-  legend: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  legendTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
-    marginBottom: 12,
-  },
-  legendItems: {
+  minimalLegend: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'center',
+    gap: 16,
+    marginBottom: 24,
+    paddingHorizontal: 16,
   },
   legendItem: {
     flexDirection: 'row',
@@ -475,13 +533,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   legendText: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#6B7280',
+    fontWeight: '500',
+  },
+  legendTextClickable: {
+    fontSize: 13,
+    color: '#EA580C',
+    fontWeight: '600',
   },
   upcomingSection: {
     backgroundColor: '#FFFFFF',
@@ -513,6 +577,77 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 6,
   },
+  warrantyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  warrantyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    marginRight: 16,
+    backgroundColor: '#F9FAFB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  warrantyPreviewImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    marginRight: 16,
+  },
+  warrantyInfo: {
+    flex: 1,
+    minHeight: 64,
+    justifyContent: 'space-between',
+  },
+  warrantyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  warrantyName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+    flex: 1,
+  },
+  moreButton: {
+    padding: 4,
+    marginLeft: 8,
+  },
+  warrantyBrand: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  warrantyFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  warrantyExpiry: {
+    fontSize: 13,
+    color: '#9CA3AF',
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
   eventDate: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -539,5 +674,68 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     textTransform: 'capitalize',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    width: '85%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 8,
+  },
+  modalDesc: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    color: '#1F2937',
+    marginBottom: 24,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+  modalCancelBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  modalCancelText: {
+    fontSize: 15,
+    color: '#6B7280',
+    fontWeight: '600',
+  },
+  modalApplyBtn: {
+    backgroundColor: '#2563EB',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+  },
+  modalApplyText: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
 });

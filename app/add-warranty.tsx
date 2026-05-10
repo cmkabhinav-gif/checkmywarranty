@@ -63,6 +63,7 @@ export default function AddWarrantyScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>((category as string) || 'other');
   const [hasFreeServices, setHasFreeServices] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
+  const [activeServiceDateIndex, setActiveServiceDateIndex] = useState<number | null>(null);
   const [syncToCalendar, setSyncToCalendar] = useState(false);
 
   useEffect(() => {
@@ -463,12 +464,27 @@ export default function AddWarrantyScreen() {
                     onChangeText={(value) => updateService(index, 'name', value)}
                   />
 
-                  <TextInput
+                  <TouchableOpacity
                     style={styles.serviceInput}
-                    placeholder="Service date (YYYY-MM-DD)"
-                    value={service.date}
-                    onChangeText={(value) => updateService(index, 'date', value)}
-                  />
+                    onPress={() => setActiveServiceDateIndex(index)}
+                  >
+                    <Text style={{ color: service.date ? '#1F2937' : '#9CA3AF' }}>
+                      {service.date || 'Service date (YYYY-MM-DD)'}
+                    </Text>
+                  </TouchableOpacity>
+                  {activeServiceDateIndex === index && (
+                    <DateTimePicker
+                      value={service.date ? new Date(service.date) : new Date()}
+                      mode="date"
+                      display="default"
+                      onChange={(event, selectedDate) => {
+                        setActiveServiceDateIndex(null);
+                        if (selectedDate) {
+                          updateService(index, 'date', selectedDate.toISOString().split('T')[0]);
+                        }
+                      }}
+                    />
+                  )}
 
                   <View style={styles.reminderRow}>
                     <Text style={styles.reminderLabel}>Remind me:</Text>

@@ -15,6 +15,7 @@ import { ArrowLeft, Calendar, Clock, AlignLeft, Tag, Plus, X } from 'lucide-reac
 import { ReminderCategories, RemindersService, getReminderCategoryName } from '@/src/services/reminders';
 import { NotificationService } from '@/src/services/notifications';
 import { CalendarSyncService } from '@/src/services/calendar';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 interface ReminderInstance {
   beforeValue: number;
@@ -39,6 +40,8 @@ export default function AddReminderScreen() {
   const [snoozeValue, setSnoozeValue] = useState(15);
   const [snoozeUnit, setSnoozeUnit] = useState<'hours' | 'days' | 'weeks'>('hours');
   const [syncToCalendar, setSyncToCalendar] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [reminderInstances, setReminderInstances] = useState<ReminderInstance[]>([
     { beforeValue: 1, beforeUnit: 'days' }
   ]);
@@ -209,28 +212,48 @@ export default function AddReminderScreen() {
           <View style={styles.row}>
             <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
               <Text style={styles.label}>Date *</Text>
-              <View style={styles.inputContainer}>
+              <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.inputContainer}>
                 <Calendar size={20} color="#6B7280" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="YYYY-MM-DD"
-                  value={reminderDate}
-                  onChangeText={setReminderDate}
+                <Text style={[styles.input, { color: reminderDate ? '#1F2937' : '#9CA3AF' }]}>
+                  {reminderDate || 'YYYY-MM-DD'}
+                </Text>
+              </TouchableOpacity>
+              {showDatePicker && (
+                <DateTimePicker
+                  value={reminderDate ? new Date(reminderDate) : new Date()}
+                  mode="date"
+                  display="default"
+                  onChange={(event, selectedDate) => {
+                    setShowDatePicker(false);
+                    if (selectedDate) setReminderDate(selectedDate.toISOString().split('T')[0]);
+                  }}
                 />
-              </View>
+              )}
             </View>
 
             <View style={[styles.inputGroup, { flex: 1, marginLeft: 8 }]}>
               <Text style={styles.label}>Time (Optional)</Text>
-              <View style={styles.inputContainer}>
+              <TouchableOpacity onPress={() => setShowTimePicker(true)} style={styles.inputContainer}>
                 <Clock size={20} color="#6B7280" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="HH:MM"
-                  value={reminderTime}
-                  onChangeText={setReminderTime}
+                <Text style={[styles.input, { color: reminderTime ? '#1F2937' : '#9CA3AF' }]}>
+                  {reminderTime || 'HH:MM'}
+                </Text>
+              </TouchableOpacity>
+              {showTimePicker && (
+                <DateTimePicker
+                  value={reminderTime ? new Date(`2000-01-01T${reminderTime}:00`) : new Date()}
+                  mode="time"
+                  display="default"
+                  onChange={(event, selectedDate) => {
+                    setShowTimePicker(false);
+                    if (selectedDate) {
+                      const hours = String(selectedDate.getHours()).padStart(2, '0');
+                      const minutes = String(selectedDate.getMinutes()).padStart(2, '0');
+                      setReminderTime(`${hours}:${minutes}`);
+                    }
+                  }}
                 />
-              </View>
+              )}
             </View>
           </View>
 

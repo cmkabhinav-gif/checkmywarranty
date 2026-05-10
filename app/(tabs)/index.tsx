@@ -73,7 +73,7 @@ export default function WarrantyScreen() {
     const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
     
     if (daysLeft < 0) return '#DC2626'; // expired
-    if (daysLeft < 30) return '#EA580C'; // expiring soon
+    if (daysLeft <= 7) return '#EA580C'; // expiring soon
     return '#059669'; // active
   };
 
@@ -83,7 +83,7 @@ export default function WarrantyScreen() {
     const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
     
     if (daysLeft < 0) return 'Expired';
-    if (daysLeft < 30) return 'Expiring';
+    if (daysLeft <= 7) return 'Expiring';
     return 'Active';
   };
 
@@ -102,8 +102,8 @@ export default function WarrantyScreen() {
         const daysLeft = (expiry.getTime() - today.getTime()) / (1000 * 3600 * 24);
         
         if (filterType === 'expired') return daysLeft < 0;
-        if (filterType === 'expiring_soon') return daysLeft >= 0 && daysLeft < 30;
-        if (filterType === 'active') return daysLeft >= 0;
+        if (filterType === 'expiring_soon') return daysLeft >= 0 && daysLeft <= 7;
+        if (filterType === 'active') return daysLeft > 7;
         return true;
       });
     }

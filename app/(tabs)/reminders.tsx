@@ -9,7 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar, MoreHorizontal } from 'lucide-react-native';
+import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar, MoreHorizontal, Check } from 'lucide-react-native';
 import { useFocusEffect } from 'expo-router';
 import { ReminderCategories, RemindersService } from '@/src/services/reminders';
 import { FilterChips } from '@/src/components/FilterChips';
@@ -31,23 +31,23 @@ export default function RemindersScreen() {
   const [filterType, setFilterType] = useState('all');
   const [reminders, setReminders] = useState<any[]>([]);
 
+  const fetchReminders = async () => {
+    const { data } = await RemindersService.getReminders();
+    const mapped = (data || [])
+      .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
+      .map((item) => ({
+        id: item.id,
+        title: item.metadata?.title || 'Reminder',
+        time: new Date(item.reminder_date).toLocaleString(),
+        canSnooze: true,
+        type: item.metadata?.category || 'other',
+        status: item.status,
+      }));
+    setReminders(mapped);
+  };
+
   useFocusEffect(
     React.useCallback(() => {
-      const fetchReminders = async () => {
-        const { data } = await RemindersService.getReminders();
-        const mapped = (data || [])
-          .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
-          .map((item) => ({
-            id: item.id,
-            title: item.metadata?.title || 'Reminder',
-            time: new Date(item.reminder_date).toLocaleString(),
-            canSnooze: true,
-            type: item.metadata?.category || 'other',
-            status: item.status,
-          }));
-        setReminders(mapped);
-      };
-
       fetchReminders();
     }, [])
   );
@@ -79,6 +79,11 @@ export default function RemindersScreen() {
 
   const handleSnooze = async (reminderId: string) => {
     await RemindersService.snoozeReminder(reminderId, 15);
+  };
+
+  const handleComplete = async (reminderId: string) => {
+    await RemindersService.markAsCompleted(reminderId);
+    fetchReminders();
   };
 
   return (
@@ -144,12 +149,20 @@ export default function RemindersScreen() {
                         <Text style={styles.reminderTitle} numberOfLines={1}>{reminder.title}</Text>
                         <View style={styles.reminderActions}>
                           {reminder.canSnooze && reminder.status !== 'completed' && (
-                            <TouchableOpacity
-                              style={styles.snoozeButton}
-                              onPress={() => handleSnooze(reminder.id)}
-                            >
-                              <Clock size={16} color="#6B7280" />
-                            </TouchableOpacity>
+                            <>
+                              <TouchableOpacity
+                                style={styles.snoozeButton}
+                                onPress={() => handleComplete(reminder.id)}
+                              >
+                                <Check size={16} color="#059669" />
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={styles.snoozeButton}
+                                onPress={() => handleSnooze(reminder.id)}
+                              >
+                                <Clock size={16} color="#6B7280" />
+                              </TouchableOpacity>
+                            </>
                           )}
                           <TouchableOpacity style={styles.moreButton} onPress={() => router.push(`/add-reminder?mode=edit&id=${reminder.id}`)}>
                             <MoreHorizontal size={20} color="#9CA3AF" />
