@@ -138,28 +138,6 @@ export default function WarrantyListScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.filterTabs}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterTabsContent}>
-          {availableCategories.map((category) => (
-            <TouchableOpacity
-              key={category}
-              style={[
-                styles.filterTab,
-                selectedCategoryFilter === category && styles.filterTabActive
-              ]}
-              onPress={() => setSelectedCategoryFilter(category)}
-            >
-              <Text style={[
-                styles.filterTabText,
-                selectedCategoryFilter === category && styles.filterTabTextActive
-              ]}>
-                {category.charAt(0).toUpperCase() + category.slice(1)}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <Search size={20} color="#6B7280" style={styles.searchIcon} />
@@ -190,6 +168,28 @@ export default function WarrantyListScreen() {
                 {filter === 'expiring-custom'
                   ? 'Expiring (Custom)'
                   : filter.charAt(0).toUpperCase() + filter.slice(1)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      <View style={styles.categoryFilterTabs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterTabsContent}>
+          {availableCategories.map((category) => (
+            <TouchableOpacity
+              key={category}
+              style={[
+                styles.categoryTab,
+                selectedCategoryFilter === category && styles.categoryTabActive
+              ]}
+              onPress={() => setSelectedCategoryFilter(category)}
+            >
+              <Text style={[
+                styles.categoryTabText,
+                selectedCategoryFilter === category && styles.categoryTabTextActive
+              ]}>
+                {category.charAt(0).toUpperCase() + category.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -366,6 +366,33 @@ const styles = StyleSheet.create({
   },
   filterTabTextActive: {
     color: '#FFFFFF',
+  },
+  categoryFilterTabs: {
+    marginBottom: 20,
+    marginTop: -4,
+  },
+  categoryTab: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginVertical: 4,
+  },
+  categoryTabActive: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#2563EB',
+    borderWidth: 1.5,
+  },
+  categoryTabText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#6B7280',
+  },
+  categoryTabTextActive: {
+    color: '#2563EB',
+    fontWeight: '700',
   },
   customFilterContainer: {
     marginHorizontal: 20,
