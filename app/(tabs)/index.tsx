@@ -10,6 +10,9 @@ import {
   Image,
   ActivityIndicator,
   Alert,
+  LayoutAnimation,
+  Platform,
+  UIManager,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, Plus, Smartphone, Car, Sofa, Dumbbell, Wrench, Gem, Trophy, Package, Chrome as Home, List, Calendar, MoreHorizontal } from 'lucide-react-native';
@@ -27,6 +30,10 @@ const categories = [
   { id: 'sports', name: 'Sports', icon: Trophy, color: '#FEF2F2' },
   { id: 'other', name: 'Other', icon: Package, color: '#F8FAFC' },
 ];
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function WarrantyScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,27 +153,53 @@ export default function WarrantyScreen() {
               style={styles.searchInput}
               placeholder="Search warranties..."
               value={searchQuery}
-              onChangeText={setSearchQuery}
+              onChangeText={(text) => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setSearchQuery(text);
+              }}
             />
           </View>
         </View>
 
-        <FilterChips 
-          options={[
-            { id: 'all', label: 'All Warranties' },
-            { id: 'active', label: 'Active' },
-            { id: 'expiring_soon', label: 'Expiring Soon' },
-            { id: 'expired', label: 'Expired' }
-          ]} 
-          selectedId={filterType} 
-          onSelect={setFilterType} 
-        />
-
-        {loading ? (
-          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
-        ) : filteredWarranties.length > 0 ? (
+        {!searchQuery.trim() && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Warranties</Text>
+            <Text style={styles.sectionTitle}>Add New Warranty</Text>
+            <View style={styles.categoriesGrid}>
+              {categories.map((category) => {
+                const IconComponent = category.icon;
+                return (
+                  <TouchableOpacity
+                    key={category.id}
+                    style={styles.categoryCard}
+                    onPress={() => handleCategoryPress(category.id)}
+                  >
+                    <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
+                      <IconComponent size={24} color="#6B7280" />
+                    </View>
+                    <Text style={styles.categoryName}>{category.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Recent Warranties</Text>
+          <FilterChips 
+            options={[
+              { id: 'all', label: 'All Warranties' },
+              { id: 'active', label: 'Active' },
+              { id: 'expiring_soon', label: 'Expiring Soon' },
+              { id: 'expired', label: 'Expired' }
+            ]} 
+            selectedId={filterType} 
+            onSelect={setFilterType} 
+          />
+
+          {loading ? (
+            <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
+          ) : filteredWarranties.length > 0 ? (
             <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
               {filteredWarranties.map((warranty) => (
                 <TouchableOpacity
@@ -203,33 +236,9 @@ export default function WarrantyScreen() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
-          </View>
-        ) : (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Warranties</Text>
+          ) : (
             <Text style={styles.subtitle}>No warranties match your search.</Text>
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add New Warranty</Text>
-          <View style={styles.categoriesGrid}>
-            {categories.map((category) => {
-              const IconComponent = category.icon;
-              return (
-                <TouchableOpacity
-                  key={category.id}
-                  style={styles.categoryCard}
-                  onPress={() => handleCategoryPress(category.id)}
-                >
-                  <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
-                    <IconComponent size={24} color="#6B7280" />
-                  </View>
-                  <Text style={styles.categoryName}>{category.name}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

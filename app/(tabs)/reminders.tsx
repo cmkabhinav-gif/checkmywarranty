@@ -7,6 +7,9 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
+  LayoutAnimation,
+  Platform,
+  UIManager,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar, MoreHorizontal, Check } from 'lucide-react-native';
@@ -25,6 +28,10 @@ const categories = [
   { id: 'appointments', name: 'Appointments', icon: Clock, color: '#FEF2F2' },
   { id: 'other', name: 'Other Reminders', icon: Gift, color: '#F8FAFC' },
 ];
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function RemindersScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,25 +118,52 @@ export default function RemindersScreen() {
               style={styles.searchInput}
               placeholder="Search reminders..."
               value={searchQuery}
-              onChangeText={setSearchQuery}
+              onChangeText={(text) => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setSearchQuery(text);
+              }}
             />
           </View>
         </View>
 
-        <FilterChips 
-          options={[
-            { id: 'all', label: 'All Reminders' },
-            { id: 'upcoming', label: 'Upcoming' },
-            { id: 'overdue', label: 'Overdue' },
-            { id: 'completed', label: 'Completed' }
-          ]} 
-          selectedId={filterType} 
-          onSelect={setFilterType} 
-        />
-
-        {filteredReminders.length > 0 && (
+        {!searchQuery.trim() && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Reminders</Text>
+            <Text style={styles.sectionTitle}>Add New Reminder</Text>
+            <View style={styles.categoriesGrid}>
+              {ReminderCategories.map((category) => {
+                const iconMatch = categories.find((item) => item.id === category.id);
+                const IconComponent = iconMatch?.icon || Gift;
+                return (
+                  <TouchableOpacity
+                    key={category.id}
+                    style={styles.categoryCard}
+                    onPress={() => handleCategoryPress(category.id)}
+                  >
+                    <View style={[styles.categoryIcon, { backgroundColor: iconMatch?.color || '#F8FAFC' }]}>
+                      <IconComponent size={20} color="#6B7280" />
+                    </View>
+                    <Text style={styles.categoryName}>{category.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Recent Reminders</Text>
+          <FilterChips 
+            options={[
+              { id: 'all', label: 'All Reminders' },
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'overdue', label: 'Overdue' },
+              { id: 'completed', label: 'Completed' }
+            ]} 
+            selectedId={filterType} 
+            onSelect={setFilterType} 
+          />
+
+          {filteredReminders.length > 0 ? (
             <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
               {filteredReminders.map((reminder) => {
                 const iconMatch = categories.find((c) => c.id === reminder.type);
@@ -181,29 +215,9 @@ export default function RemindersScreen() {
                 );
               })}
             </ScrollView>
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add New Reminder</Text>
-          <View style={styles.categoriesGrid}>
-            {ReminderCategories.map((category) => {
-              const iconMatch = categories.find((item) => item.id === category.id);
-              const IconComponent = iconMatch?.icon || Gift;
-              return (
-                <TouchableOpacity
-                  key={category.id}
-                  style={styles.categoryCard}
-                  onPress={() => handleCategoryPress(category.id)}
-                >
-                  <View style={[styles.categoryIcon, { backgroundColor: iconMatch?.color || '#F8FAFC' }]}>
-                    <IconComponent size={20} color="#6B7280" />
-                  </View>
-                  <Text style={styles.categoryName}>{category.name}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          ) : (
+            <Text style={styles.subtitle}>No reminders match your search.</Text>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

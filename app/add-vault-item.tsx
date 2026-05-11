@@ -418,6 +418,7 @@ const styles = StyleSheet.create({
   categoryHeader: {
     alignItems: 'center',
     marginBottom: 32,
+    paddingHorizontal: 20,
   },
   categoryName: {
     fontSize: 24,
@@ -433,6 +434,7 @@ const styles = StyleSheet.create({
   },
   uploadSection: {
     marginBottom: 32,
+    paddingHorizontal: 20,
   },
   sectionTitle: {
     fontSize: 20,
@@ -445,24 +447,26 @@ const styles = StyleSheet.create({
   },
   uploadButton: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 2,
+    borderRadius: 16,
+    borderWidth: 1.5,
     borderColor: '#2563EB',
     borderStyle: 'dashed',
     padding: 24,
     alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.05,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 2,
   },
   uploadButtonTitle: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#2563EB',
     marginTop: 12,
     marginBottom: 4,
+    textAlign: 'center',
   },
   uploadButtonSubtitle: {
     fontSize: 14,

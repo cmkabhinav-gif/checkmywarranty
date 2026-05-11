@@ -10,6 +10,9 @@ import {
   ActivityIndicator,
   Image,
   Alert,
+  LayoutAnimation,
+  Platform,
+  UIManager,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcase, FileImage, Plus, List, MoreHorizontal } from 'lucide-react-native';
@@ -27,6 +30,10 @@ const categories = [
   { id: 'legal', name: 'Legal Documents', icon: FileText, color: '#FEF3E2' },
   { id: 'other', name: 'Other Documents', icon: Plus, color: '#F8FAFC' },
 ];
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 export default function VaultScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -129,27 +136,53 @@ export default function VaultScreen() {
               style={styles.searchInput}
               placeholder="Search documents..."
               value={searchQuery}
-              onChangeText={setSearchQuery}
+              onChangeText={(text) => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setSearchQuery(text);
+              }}
             />
           </View>
         </View>
 
-        <FilterChips 
-          options={[
-            { id: 'all', label: 'All Documents' },
-            { id: 'image', label: 'Images' },
-            { id: 'pdf', label: 'PDFs' },
-            { id: 'other', label: 'Others' }
-          ]} 
-          selectedId={filterType} 
-          onSelect={setFilterType} 
-        />
-
-        {loading ? (
-          <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
-        ) : filteredDocuments.length > 0 ? (
+        {!searchQuery.trim() && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Documents</Text>
+            <Text style={styles.sectionTitle}>Add New Document</Text>
+            <View style={styles.categoriesGrid}>
+              {categories.map((category) => {
+                const IconComponent = category.icon;
+                return (
+                  <TouchableOpacity
+                    key={category.id}
+                    style={styles.categoryCard}
+                    onPress={() => handleCategoryPress(category.id)}
+                  >
+                    <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
+                      <IconComponent size={24} color="#6B7280" />
+                    </View>
+                    <Text style={styles.categoryName}>{category.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Recent Documents</Text>
+          <FilterChips 
+            options={[
+              { id: 'all', label: 'All Documents' },
+              { id: 'image', label: 'Images' },
+              { id: 'pdf', label: 'PDFs' },
+              { id: 'other', label: 'Others' }
+            ]} 
+            selectedId={filterType} 
+            onSelect={setFilterType} 
+          />
+
+          {loading ? (
+            <ActivityIndicator size="large" color="#1F2937" style={{ marginTop: 20, marginBottom: 32 }} />
+          ) : filteredDocuments.length > 0 ? (
             <ScrollView style={{ maxHeight: 312 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
               {filteredDocuments.slice(0, 5).map((document) => (
                 <TouchableOpacity
@@ -186,33 +219,9 @@ export default function VaultScreen() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
-          </View>
-        ) : (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recent Documents</Text>
+          ) : (
             <Text style={styles.subtitle}>No vault documents found yet.</Text>
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Add New Document</Text>
-          <View style={styles.categoriesGrid}>
-            {categories.map((category) => {
-              const IconComponent = category.icon;
-              return (
-                <TouchableOpacity
-                  key={category.id}
-                  style={styles.categoryCard}
-                  onPress={() => handleCategoryPress(category.id)}
-                >
-                  <View style={[styles.categoryIcon, { backgroundColor: category.color }]}>
-                    <IconComponent size={24} color="#6B7280" />
-                  </View>
-                  <Text style={styles.categoryName}>{category.name}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
