@@ -15,6 +15,7 @@ import { ArrowLeft, Calendar, Clock, AlignLeft, Tag, Plus, X } from 'lucide-reac
 import { ReminderCategories, RemindersService, getReminderCategoryName } from '@/src/services/reminders';
 import { NotificationService } from '@/src/services/notifications';
 import { CalendarSyncService } from '@/src/services/calendar';
+import { SyncService } from '@/src/services/sync';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 interface ReminderInstance {
@@ -93,6 +94,33 @@ export default function AddReminderScreen() {
   const handleSave = async () => {
     if (!title || !reminderDate) {
       Alert.alert('Error', 'Please fill in the title and reminder date');
+      return;
+    }
+
+    const isOnline = await SyncService.isOnline();
+
+    if (!isOnline && !isEditMode) {
+      await SyncService.addToQueue('ADD_REMINDER', {
+        date: reminderDate,
+        time: reminderTime,
+        metadata: {
+          title,
+          subtitle,
+          category: selectedCategory,
+          reminderTime,
+          description,
+          tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+          isRecurring,
+          recurringInterval: recurringInterval as 'weekly' | 'monthly' | 'yearly',
+          hasSnooze,
+          snoozeValue,
+          snoozeUnit,
+          reminderInstances,
+        },
+      });
+      Alert.alert('Offline', 'You are offline. Reminder saved locally and will sync when internet is available.', [
+        { text: 'OK', onPress: () => router.push('/(tabs)/reminders') },
+      ]);
       return;
     }
 

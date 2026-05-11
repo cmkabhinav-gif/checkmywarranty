@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Search, FileText, Heart, Gift, Shield, Droplet, CreditCard, Briefcase, Plane, Clock, List, Calendar, MoreHorizontal, Check } from 'lucide-react-native';
+import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
 import { useFocusEffect } from 'expo-router';
 import { ReminderCategories, RemindersService } from '@/src/services/reminders';
 import { FilterChips } from '@/src/components/FilterChips';
@@ -114,9 +115,9 @@ export default function RemindersScreen() {
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
             <Search size={20} color="#6B7280" style={styles.searchIcon} />
-            <TextInput
+            <TypewriterTextInput
               style={styles.searchInput}
-              placeholder="Search reminders..."
+              placeholderText="Search reminders..."
               value={searchQuery}
               onChangeText={(text) => {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

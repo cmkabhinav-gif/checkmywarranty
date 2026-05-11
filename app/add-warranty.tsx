@@ -17,6 +17,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { WarrantiesService, DocumentUpload } from '@/src/services/warranties';
 import { CalendarSyncService } from '@/src/services/calendar';
+import { SyncService } from '@/src/services/sync';
 
 interface Service {
   name: string;
@@ -200,6 +201,17 @@ export default function AddWarrantyScreen() {
       category: selectedCategory || 'other',
     };
 
+    const isOnline = await SyncService.isOnline();
+
+    if (!isOnline && !isEditMode) {
+      await SyncService.addToQueue('ADD_WARRANTY', { payload, uploadedFiles });
+      setIsSaving(false);
+      Alert.alert('Offline', 'You are offline. Warranty saved locally and will sync when internet is available.', [
+        { text: 'OK', onPress: () => router.push('/(tabs)') }
+      ]);
+      return;
+    }
+
     const { error } = isEditMode
       ? await WarrantiesService.updateWarrantyWithDocuments(id as string, payload, uploadedFiles)
       : await WarrantiesService.addWarrantyWithDocuments(payload, uploadedFiles);
@@ -217,7 +229,7 @@ export default function AddWarrantyScreen() {
     if (error) {
       Alert.alert('Error', error.message);
     } else {
-      Alert.alert('Success', isEditMode ? 'Warranty updated successfully!' : 'Warranty saved to Supabase successfully!', [
+      Alert.alert('Success', isEditMode ? 'Warranty updated successfully!' : 'Warranty saved successfully!', [
         { text: 'OK', onPress: () => router.push('/(tabs)') }
       ]);
     }

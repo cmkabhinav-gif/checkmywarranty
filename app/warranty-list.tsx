@@ -15,6 +15,7 @@ import {
 import { router } from 'expo-router';
 import { ArrowLeft, Search, Filter, MoreHorizontal, Package } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
+import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
 
 export default function WarrantyListScreen() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,9 +142,9 @@ export default function WarrantyListScreen() {
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <Search size={20} color="#6B7280" style={styles.searchIcon} />
-          <TextInput
+          <TypewriterTextInput
             style={styles.searchInput}
-            placeholder="Search warranties..."
+            placeholderText="Search warranties..."
             value={searchQuery}
             onChangeText={setSearchQuery}
           />

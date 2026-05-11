@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { Search, Plus, Smartphone, Car, Sofa, Dumbbell, Wrench, Gem, Trophy, Package, Chrome as Home, List, Calendar, MoreHorizontal } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
 import { FilterChips } from '@/src/components/FilterChips';
+import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
+import { SyncService } from '@/src/services/sync';
 
 const categories = [
   { id: 'electronics', name: 'Electronics', icon: Smartphone, color: '#EBF4FF' },
@@ -51,8 +53,17 @@ export default function WarrantyScreen() {
   useFocusEffect(
     React.useCallback(() => {
       fetchWarranties();
+      SyncService.processQueue(); // Sync pending items when tab is focused
     }, [])
   );
+
+  useEffect(() => {
+    // Periodic sync check
+    const interval = setInterval(() => {
+      SyncService.processQueue();
+    }, 30000); // Every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const handleCategoryPress = (categoryId: string) => {
     router.push(`/add-warranty?category=${categoryId}`);
@@ -149,9 +160,9 @@ export default function WarrantyScreen() {
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
             <Search size={20} color="#6B7280" style={styles.searchIcon} />
-            <TextInput
+            <TypewriterTextInput
               style={styles.searchInput}
-              placeholder="Search warranties..."
+              placeholderText="Search warranties..."
               value={searchQuery}
               onChangeText={(text) => {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

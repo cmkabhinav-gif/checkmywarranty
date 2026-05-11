@@ -14,6 +14,7 @@ import { ArrowLeft, Camera, Upload, FileText, Folder, Tag, AlignLeft } from 'luc
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { VaultService, VaultDocumentUpload } from '@/src/services/vault';
+import { SyncService } from '@/src/services/sync';
 
 export default function AddVaultItemScreen() {
   const { category, id, mode, updateImage } = useLocalSearchParams();
@@ -143,7 +144,21 @@ export default function AddVaultItemScreen() {
       return;
     }
 
-    setIsSaving(true);
+    const isOnline = await SyncService.isOnline();
+
+    if (!isOnline && !isEditMode) {
+      await SyncService.addToQueue('ADD_VAULT', {
+        category: selectedCategory || 'other',
+        uploadedFiles,
+        title
+      });
+      setIsSaving(false);
+      Alert.alert('Offline', 'You are offline. Document saved locally and will sync when internet is available.', [
+        { text: 'OK', onPress: () => router.push('/(tabs)/vault') }
+      ]);
+      return;
+    }
+
     const { error } = isEditMode
       ? await VaultService.updateVaultDocument(id as string, {
           displayName: title,
@@ -162,7 +177,7 @@ export default function AddVaultItemScreen() {
       return;
     }
 
-    Alert.alert('Success', isEditMode ? 'Document updated successfully!' : 'Document saved to vault successfully!', [
+    Alert.alert('Success', isEditMode ? 'Document updated successfully!' : 'Document saved successfully!', [
       { text: 'OK', onPress: () => router.push('/(tabs)/vault') }
     ]);
   };

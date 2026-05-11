@@ -18,6 +18,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcase, FileImage, Plus, List, MoreHorizontal } from 'lucide-react-native';
 import { VaultService } from '@/src/services/vault';
 import { FilterChips } from '@/src/components/FilterChips';
+import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
 
 const categories = [
   { id: 'identity', name: 'Identity Documents', icon: FileText, color: '#EBF4FF' },
@@ -132,9 +133,9 @@ export default function VaultScreen() {
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
             <Search size={20} color="#6B7280" style={styles.searchIcon} />
-            <TextInput
+            <TypewriterTextInput
               style={styles.searchInput}
-              placeholder="Search documents..."
+              placeholderText="Search documents..."
               value={searchQuery}
               onChangeText={(text) => {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
