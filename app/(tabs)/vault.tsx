@@ -19,6 +19,7 @@ import { Search, FileText, CreditCard, Shield, GraduationCap, Building, Briefcas
 import { VaultService } from '@/src/services/vault';
 import { FilterChips } from '@/src/components/FilterChips';
 import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
+import { SyncService } from '@/src/services/sync';
 
 const categories = [
   { id: 'identity', name: 'Identity Documents', icon: FileText, color: '#EBF4FF' },
@@ -44,8 +45,20 @@ export default function VaultScreen() {
 
   const fetchDocuments = async () => {
     setLoading(true);
-    const { data } = await VaultService.getVaultDocuments();
-    setDocuments(data || []);
+    const isOnline = await SyncService.isOnline();
+
+    if (isOnline) {
+      const { data } = await VaultService.getVaultDocuments();
+      if (data) {
+        setDocuments(data);
+        await SyncService.cacheData('vault', data);
+      }
+    } else {
+      const cachedData = await SyncService.getCachedData('vault');
+      if (cachedData) {
+        setDocuments(cachedData);
+      }
+    }
     setLoading(false);
   };
 

@@ -32,7 +32,8 @@
           "icon": "./CMW logos/CMW-WHITE-1000X1000.png",
           "color": "#2563EB"
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

@@ -16,8 +16,14 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error('Session error:', error.message);
+        supabase.auth.signOut(); // Clear invalid tokens
+        setSession(null);
+      } else {
+        setSession(session);
+      }
       setIsLoading(false);
       SplashScreen.hideAsync();
     });

@@ -17,6 +17,7 @@ import { TypewriterTextInput } from '@/src/components/TypewriterTextInput';
 import { useFocusEffect } from 'expo-router';
 import { ReminderCategories, RemindersService } from '@/src/services/reminders';
 import { FilterChips } from '@/src/components/FilterChips';
+import { SyncService } from '@/src/services/sync';
 
 const categories = [
   { id: 'bills', name: 'Bill Payments', icon: FileText, color: '#EBF4FF' },
@@ -40,18 +41,35 @@ export default function RemindersScreen() {
   const [reminders, setReminders] = useState<any[]>([]);
 
   const fetchReminders = async () => {
-    const { data } = await RemindersService.getReminders();
-    const mapped = (data || [])
-      .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
-      .map((item) => ({
-        id: item.id,
-        title: item.metadata?.title || 'Reminder',
-        time: new Date(item.reminder_date).toLocaleString(),
-        canSnooze: true,
-        type: item.metadata?.category || 'other',
-        status: item.status,
-      }));
-    setReminders(mapped);
+    const isOnline = await SyncService.isOnline();
+    let dataToProcess = null;
+
+    if (isOnline) {
+      const { data } = await RemindersService.getReminders();
+      if (data) {
+        dataToProcess = data;
+        await SyncService.cacheData('reminders', data);
+      }
+    } else {
+      const cachedData = await SyncService.getCachedData('reminders');
+      if (cachedData) {
+        dataToProcess = cachedData;
+      }
+    }
+
+    if (dataToProcess) {
+      const mapped = dataToProcess
+        .sort((a, b) => new Date(a.reminder_date).getTime() - new Date(b.reminder_date).getTime())
+        .map((item) => ({
+          id: item.id,
+          title: item.metadata?.title || 'Reminder',
+          time: new Date(item.reminder_date).toLocaleString(),
+          canSnooze: true,
+          type: item.metadata?.category || 'other',
+          status: item.status,
+        }));
+      setReminders(mapped);
+    }
   };
 
   useFocusEffect(

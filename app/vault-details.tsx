@@ -14,6 +14,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Share, CreditCard as Edit, FileText, Folder, Tag } from 'lucide-react-native';
 import { VaultService } from '@/src/services/vault';
+import { PDFService } from '@/src/services/pdf';
 
 export default function VaultDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -41,10 +42,26 @@ export default function VaultDetailsScreen() {
   };
 
   const handleShare = () => {
-    NativeShare.share({
-      title: 'Vault Document',
-      message: document?.file_url || 'Vault document',
-    });
+    Alert.alert(
+      'Share Document',
+      'How would you like to share this document?',
+      [
+        {
+          text: 'Share as Text',
+          onPress: () => {
+            NativeShare.share({
+              title: displayName,
+              message: document?.file_url || 'Vault document',
+            });
+          },
+        },
+        {
+          text: 'Export as PDF',
+          onPress: () => PDFService.generateVaultPDF(document, displayName),
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ]
+    );
   };
 
   const handleEdit = () => {
@@ -181,6 +198,11 @@ export default function VaultDetailsScreen() {
           <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
             <Edit size={20} color="#2563EB" />
             <Text style={styles.editButtonText}>Edit Document</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.exportButton} onPress={() => PDFService.generateVaultPDF(document, displayName)}>
+            <FileText size={20} color="#7C3AED" />
+            <Text style={styles.exportButtonText}>Export as PDF</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
@@ -345,6 +367,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#2563EB',
+  },
+  exportButton: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#7C3AED',
+  },
+  exportButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#7C3AED',
   },
   deleteButton: {
     backgroundColor: '#FFFFFF',

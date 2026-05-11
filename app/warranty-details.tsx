@@ -13,8 +13,10 @@ import {
   Share as NativeShare,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Share, CreditCard as Edit, Calendar, Package, DollarSign, MapPin, FileText } from 'lucide-react-native';
 import { WarrantiesService } from '@/src/services/warranties';
+import { PDFService } from '@/src/services/pdf';
+import { SyncService } from '@/src/services/sync';
+import { ArrowLeft, Share, CreditCard as Edit, Calendar, Package, DollarSign, MapPin, FileText } from 'lucide-react-native';
 
 export default function WarrantyDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -24,12 +26,25 @@ export default function WarrantyDetailsScreen() {
   useEffect(() => {
     const fetchWarranty = async () => {
       setLoading(true);
-      const { data, error } = await WarrantiesService.getWarrantyById(id as string);
-      if (data) {
-        setWarranty(data);
+      const isOnline = await SyncService.isOnline();
+      
+      if (isOnline) {
+        const { data } = await WarrantiesService.getWarrantyById(id as string);
+        if (data) {
+          setWarranty(data);
+          await SyncService.cacheData(`warranty_${id}`, data);
+        } else {
+          Alert.alert('Error', 'Could not load warranty details');
+          router.back();
+        }
       } else {
-        Alert.alert('Error', 'Could not load warranty details');
-        router.back();
+        const cachedData = await SyncService.getCachedData(`warranty_${id}`);
+        if (cachedData) {
+          setWarranty(cachedData);
+        } else {
+          Alert.alert('Offline', 'No cached data available for this warranty.');
+          router.back();
+        }
       }
       setLoading(false);
     };
@@ -42,12 +57,23 @@ export default function WarrantyDetailsScreen() {
   };
 
   const handleShare = () => {
-    NativeShare.share({
-      message: `${warranty?.title} (${warranty?.provider}) warranty expires on ${new Date(
-        warranty?.expiry_date
-      ).toLocaleDateString()}.`,
-      title: 'Warranty Details',
-    });
+    Alert.alert(
+      'Share Warranty',
+      'How would you like to share this warranty?',
+      [
+        {
+          text: 'Share as Text',
+          onPress: () => {
+            NativeShare.share({
+              message: `${warranty?.title} warranty (${warranty?.provider || ''}) expires on ${new Date(warranty?.expiry_date).toLocaleDateString()}.`,
+              title: warranty?.title || 'Warranty Details',
+            });
+          },
+        },
+        { text: 'Export as PDF', onPress: () => PDFService.generateWarrantyPDF(warranty) },
+        { text: 'Cancel', style: 'cancel' },
+      ]
+    );
   };
 
   const handleEdit = () => {
@@ -146,9 +172,16 @@ export default function WarrantyDetailsScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.productCard}>
-          <View style={styles.warrantyIcon}>
-            <Package size={40} color="#6B7280" />
-          </View>
+          {warranty.documents?.find((d: any) => d.document_type?.includes('image')) ? (
+            <Image
+              source={{ uri: warranty.documents.find((d: any) => d.document_type?.includes('image')).file_url }}
+              style={styles.productImage}
+            />
+          ) : (
+            <View style={styles.warrantyIcon}>
+              <Package size={40} color="#6B7280" />
+            </View>
+          )}
           <View style={styles.productInfo}>
             <Text style={styles.productName}>{warranty.title}</Text>
             <Text style={styles.brandName}>{warranty.provider}</Text>

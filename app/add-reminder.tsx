@@ -156,7 +156,23 @@ export default function AddReminderScreen() {
     );
 
     if (syncToCalendar) {
-      await CalendarSyncService.syncToCalendar(title, new Date(reminderDate), description || subtitle);
+      const calendarNotes = [
+        `📋 Reminder: ${title}`,
+        subtitle ? `ℹ️ ${subtitle}` : '',
+        description ? `📝 ${description}` : '',
+        `📅 Date: ${reminderDate}`,
+        reminderTime ? `⏰ Time: ${reminderTime}` : '',
+        `🏷️ Category: ${getCategoryName()}`,
+        tags ? `🔖 Tags: ${tags}` : '',
+        '',
+        'Saved by Check My Warranty App',
+      ].filter(Boolean).join('\n');
+
+      await CalendarSyncService.syncToCalendar(
+        `✓ CMW: ${title}`,
+        reminderDate,
+        calendarNotes
+      );
     }
 
     Alert.alert('Success', isEditMode ? 'Reminder updated successfully!' : 'Reminder created successfully!', [

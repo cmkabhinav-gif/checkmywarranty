@@ -4,6 +4,7 @@ import { VaultService } from './vault';
 import { RemindersService } from './reminders';
 
 const QUEUE_KEY = '@sync_queue';
+const CACHE_PREFIX = '@cache_';
 
 export interface SyncTask {
   id: string;
@@ -109,6 +110,24 @@ export const SyncService = {
       } catch (err) {
         console.error(`Error processing task ${task.id}:`, err);
       }
+    }
+  },
+
+  async cacheData(key: string, data: any) {
+    try {
+      await AsyncStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(data));
+    } catch (error) {
+      console.error(`Error caching data for ${key}:`, error);
+    }
+  },
+
+  async getCachedData(key: string) {
+    try {
+      const cached = await AsyncStorage.getItem(`${CACHE_PREFIX}${key}`);
+      return cached ? JSON.parse(cached) : null;
+    } catch (error) {
+      console.error(`Error getting cached data for ${key}:`, error);
+      return null;
     }
   }
 };

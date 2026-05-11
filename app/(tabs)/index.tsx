@@ -45,8 +45,20 @@ export default function WarrantyScreen() {
 
   const fetchWarranties = async () => {
     setLoading(true);
-    const { data } = await WarrantiesService.getWarranties();
-    if (data) setWarranties(data);
+    const isOnline = await SyncService.isOnline();
+    
+    if (isOnline) {
+      const { data } = await WarrantiesService.getWarranties();
+      if (data) {
+        setWarranties(data);
+        await SyncService.cacheData('warranties', data);
+      }
+    } else {
+      const cachedData = await SyncService.getCachedData('warranties');
+      if (cachedData) {
+        setWarranties(cachedData);
+      }
+    }
     setLoading(false);
   };
 
